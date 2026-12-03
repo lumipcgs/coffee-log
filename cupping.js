@@ -59,7 +59,7 @@ function qrSvg(text) {
 }
 
 /* ---------- 頁面 ---------- */
-const cupArt = c => art(['#f0a04b', '#c0395f', '#5a3a8c', '#d98a5a', '#2a1510'], c.id);
+const cupArt = c => art([], c.id);
 function cupsPage() {
   return `<button class="link" data-go="log">‹ 紀錄</button><div class="row between"><h1>團體杯測</h1><button class="pri" data-a="cupNew">開一場</button></div>
   ${[...cups()].sort((a, b) => b.at.localeCompare(a.at)).map(c => `<button class="shop" style="${cupArt(c)};width:100%;margin-bottom:14px" data-go="cup" data-id="${esc(c.id)}"><span><b>${esc(c.title)}</b><small class="num">${esc(c.at.slice(0, 10))}　${c.samples.length} 支豆子　${c.tasters.length} 人${c.open ? '　已公布' : ''}</small></span></button>`).join('') || '<p class="mute empty">約朋友一起盲測幾支豆子，各自評分，最後一起看名次。</p>'}`;
@@ -74,7 +74,7 @@ function cupNewPage() {
 const peopleHtml = c => `${c.tasters.map(t => `<div class="row between person"><button data-a="cupScore" data-v="${esc(t.id)}"><b>${esc(t.name)}</b><small class="num">${doneCount(t)} / ${c.samples.length}</small><i class="meter"><i style="width:${doneCount(t) / c.samples.length * 100}%"></i></i></button><button class="mini" data-a="cupRmTaster" data-v="${esc(t.id)}" aria-label="移除 ${esc(t.name)}">✕</button></div>`).join('') || '<p class="mute">還沒有人。邀請大家掃 QR 碼，或在下面加人輪流用這支手機。</p>'}`;
 function cupPage() {
   const c = cupOf(view.id); if (!c) return cupsPage();
-  return `<header class="hero cuphero"><i class="drift" style="${cupArt(c)}"></i><div class="heads"><button data-go="cups" aria-label="返回">${ico('<path d="M14.500 5l-7 7 7 7"/>')}</button></div><div class="ht"><p class="num">${esc(c.at.replace('T', '　'))}　${c.blind ? '盲測' : '不盲測'}</p><h1>${esc(c.title)}</h1><div class="big num"><div><b data-n="${c.samples.length}">${c.samples.length}</b><span>支</span></div><div><b data-n="${c.tasters.length}">${c.tasters.length}</b><span>人</span></div></div></div></header>
+  return `<header class="hero cuphero" style="${cupArt(c)}"><div class="heads"><button data-go="cups" aria-label="返回">${ico('<path d="M14.500 5l-7 7 7 7"/>')}</button></div><div class="ht"><p class="num">${esc(c.at.replace('T', '　'))}　${c.blind ? '盲測' : '不盲測'}</p><h1>${esc(c.title)}</h1><div class="big num"><div><b data-n="${c.samples.length}">${c.samples.length}</b><span>支</span></div><div><b data-n="${c.tasters.length}">${c.tasters.length}</b><span>人</span></div></div></div></header>
   <div class="card" style="border:0"><h2>評分的人</h2><div id="people">${peopleHtml(c)}</div>
   <div class="row" style="margin-top:14px"><input id="tname" class="pill" maxlength="20" placeholder="名字" aria-label="名字"><button data-a="cupAddTaster" style="flex:none">加人</button></div></div>
   <div class="card"><h2>邀請朋友</h2><p class="mute">朋友掃 QR 碼就能評分，送出後自動出現在這裡。</p><button class="pri" style="width:100%" data-a="cupInvite">顯示 QR 碼</button>${okKey(c.key) ? `<p class="mute" id="live" role="status" style="text-align:center;margin-top:10px">${liveText()}</p>` : ''}<button class="link" style="width:100%" data-a="cupPaste">沒有網路？貼上評分碼</button></div>
@@ -105,7 +105,7 @@ function scorePage() {
   const guest = view.p === 'join', last = i === z.n - 1;
   return `<div class="row between bar">${guest ? `<b>${esc(z.g.title)}</b>` : `<button class="link" data-go="cup" data-id="${esc(z.c.id)}">‹ 返回</button>`}<span class="mute">${esc(z.t.name)}</span></div>
   <div class="chips scroll tabs">${Array.from({ length: z.n }, (_, j) => `<button data-a="cupTab" data-v="${j}" class="${j === i ? 'on' : ''}">${cupDone(z.t.s[j]) ? '✓ ' : ''}${L(j)}</button>`).join('')}</div>
-  <div class="dial" style="${art([...x.fl.slice(0, 4).map(fc), '#e08a45', '#a94f2a', '#3a1a12'].slice(0, 5), (view.id || '') + i)}"><div><h1>${esc(z.name(i))}</h1><b class="num" id="ctot">${scoreText(x)}</b><span>喜歡程度</span><input type="range" min="0" max="10" step="0.5" data-ca="sc" value="${x.sc ?? 5}" aria-label="喜歡程度"></div></div>
+  <div class="dial" style="${art([i % 8], i)}"><div><h1>${esc(z.name(i))}</h1><b class="num" id="ctot">${scoreText(x)}</b><span>喜歡程度</span><input type="range" min="0" max="10" step="0.5" data-ca="sc" value="${x.sc ?? 5}" aria-label="喜歡程度"></div></div>
   <div class="card"><h2>喝起來</h2><p class="mute">選填，點圓點表示強弱。</p>${CA.map(([k, l]) => `<div class="feel" role="group" aria-label="${l}"><span>${l}</span><div>${[1, 2, 3, 4, 5].map(v => `<button data-a="cupFeel" data-v="${k}:${v}" class="${x[k] >= v ? 'on' : ''}" aria-label="${l} ${v}"><i></i></button>`).join('')}</div></div>`).join('')}</div>
   <div class="card"><h2>風味</h2><div class="chips">${[...new Set([...FLAVORS, ...x.fl])].map(f => `<button data-a="cupFl" data-v="${esc(f)}" class="${x.fl.includes(f) ? 'on' : ''}" style="--fc:${fc(f)}"><i></i>${esc(f)}</button>`).join('')}</div><label class="f"><span>筆記</span><textarea data-cn maxlength="400" placeholder="喝到什麼？">${esc(x.n)}</textarea></label></div>
   <button class="pri" style="width:100%" data-a="${last ? (guest ? 'cupSend' : 'cupBack') : 'cupNext'}">${last ? (guest ? '交出評分' : '完成') : `下一支 ${L(i + 1)}`}</button>`;
@@ -113,7 +113,7 @@ function scorePage() {
 function joinPage() {
   const g = guests[view.id]; if (!g) return '<h1>邀請連結無效</h1><p class="mute">請主辦人重新分享一次。</p><button data-go="log">回首頁</button>';
   if (g.t.name) return scorePage();
-  return `<header class="hero"><i class="drift" style="${art(['#f0a04b', '#c0395f', '#5a3a8c', '#d98a5a', '#2a1510'], view.id)}"></i><div class="ht"><p>受邀杯測</p><h1>${esc(g.title)}</h1><div class="big num"><div><b>${g.n}</b><span>支豆子</span></div></div></div></header><div class="card" style="border:0"><h2>你的名字</h2><input id="gname" class="pill" maxlength="20" autocomplete="nickname" aria-label="你的名字"><button class="pri" style="width:100%;margin-top:14px" data-a="cupJoin">開始評分</button><p class="mute" style="margin-top:12px">評分會加密後傳給主辦人。</p></div>`;
+  return `<header class="hero" style="${art([], view.id)}"><div class="ht"><p>受邀杯測</p><h1>${esc(g.title)}</h1><div class="big num"><div><b>${g.n}</b><span>支豆子</span></div></div></div></header><div class="card" style="border:0"><h2>你的名字</h2><input id="gname" class="pill" maxlength="20" autocomplete="nickname" aria-label="你的名字"><button class="pri" style="width:100%;margin-top:14px" data-a="cupJoin">開始評分</button><p class="mute" style="margin-top:12px">評分會加密後傳給主辦人。</p></div>`;
 }
 Object.assign(PAGES, { cups: cupsPage, cupnew: cupNewPage, cup: cupPage, score: scorePage, join: joinPage });
 

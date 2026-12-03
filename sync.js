@@ -68,7 +68,7 @@ function takeOpen(g, o) {
 }
 function waitPage() {
   const g = guests[view.id]; if (!g) return joinPage();
-  const hd = t => `<header class="hero cuphero"><i class="drift" style="${art(['#f0a04b', '#c0395f', '#5a3a8c', '#d98a5a', '#2a1510'], g.id)}"></i><div class="ht"><p>${esc(g.title)}</p><h1>${t}</h1></div></header>`;
+  const hd = t => `<header class="hero cuphero" style="${art([], g.id)}"><div class="ht"><p>${esc(g.title)}</p><h1>${t}</h1></div></header>`;
   if (g.r) { const hi = 10, lo = 0; return hd('結果公布') + `<div class="card" style="border:0"><h2>名次</h2>${g.r.map(([i, n, a, f]) => `<div class="rank"><div class="row between"><span><b class="lt">${L(i)}</b> ${esc(n)}</span><b class="num sc">${a.toFixed(1)}</b></div><div class="hb" style="width:${Math.max(6, (a - lo) / (hi - lo || 1) * 100)}%"></div><p class="mute">${esc([cupTotal(g.t.s[i]) != null && '你給 ' + cupTotal(g.t.s[i]).toFixed(1), ...f].filter(Boolean).join('　'))}</p></div>`).join('')}</div>`; }
   return hd('評分完成') + `<div class="card" style="border:0"><p id="sent" style="font-weight:600" role="status">${sendState(g)}</p><p class="mute">主辦人公布後，結果會自動出現在這裡。</p><button style="width:100%" data-a="cupEdit">修改評分</button>${g.err ? '<button style="width:100%;margin-top:10px" data-a="cupResend">再送一次</button>' : ''}<button class="link" style="width:100%" data-a="cupCode">沒有網路？改用評分碼</button></div>`;
 }

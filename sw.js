@@ -1,7 +1,7 @@
 // 改動任何檔案後，把版本號加一
-const V = 'coffeelog-v12';
+const V = 'coffeelog-v13';
 const FONTS = 'coffeelog-fonts';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cupping.js', 'sync.js', 'config.js', 'cloud.js', 'social.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'style.css', 'skin.css', 'shell.css', 'theme.js', 'app.js', 'cupping.js', 'sync.js', 'config.js', 'cloud.js', 'social.js', 'desk.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

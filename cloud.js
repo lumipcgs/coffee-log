@@ -4,7 +4,7 @@ const CL = window.CLOUD || {}, cloudOn = !!(CL.url && CL.key);
 const SKEY = 'coffeelog.auth', MKEY = 'coffeelog.sync', IKEY = 'coffeelog.invite';
 let auth = read(SKEY, null), sy = read(MKEY, null), feed = null, people = null, authMode = 'in', cloudMsg = '', busy = false;
 const me = () => sy && auth && sy.owner === auth.id ? sy.me : null;
-const PAL = [['#f3b75e', '#d9793a', '#8a4a2a'], ['#f08aa5', '#c23a6b', '#5c1c3c'], ['#b493e6', '#6f4bc0', '#2c1a52'], ['#7fc4d6', '#2f7f9a', '#173a4a'], ['#9ccf7a', '#4d8f4a', '#1f3f22'], ['#ffd36b', '#e08a2c', '#6b3a12'], ['#ff9d7a', '#c4442a', '#4a1a12'], ['#a9b0bd', '#5d6270', '#22252d']];
+const PAL = LAB.map((_, i) => [i]); // 個人頁顏色
 const okPhoto = u => typeof u === 'string' && u.length <= 40000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u);
 const face = (p, cls = '') => `<i class="ava ${cls}" style="${art(PAL[p?.color] || PAL[0], p?.id || 'x')}">${okPhoto(p?.photo) ? `<img src="${p.photo}" alt="">` : esc([...(p?.name || '?')][0])}</i>`;
 const whole = p => p.uid === auth?.id ? me() : people?.find(x => x.id === p.uid) || p.who; // 動態只帶名字，照片從名單拿，省流量
@@ -105,7 +105,7 @@ function cleanPost(p) {
   for (const [k, n] of [['at', 16], ['title', 60], ['notes', 500], ['shop', 40], ['drink', 30], ['roaster', 40], ['roast', 10], ['method', 30], ['dose', 30], ['water', 30], ['temp', 30], ['grind', 30], ['grinder', 30]]) o[k] = text(d[k], n);
   o.likes = (p.likes || []).map(l => l.user_id); o.comments = (p.comments || []).sort((a, b) => a.created_at < b.created_at ? -1 : 1); o.who = p.author || { name: '朋友' }; return o;
 }
-const postArt = p => art([...p.flavors.slice(0, 4).map(fc), ...(p.type === 'shop' ? DC.find(([x]) => x.test(p.drink))?.[1] || RC['中焙'] : Object.hasOwn(RC, p.roast) ? RC[p.roast] : RC['中淺焙'])].slice(0, 5), p.id);
+const postArt = p => art([], p.title);
 const ago = s => { const m = (Date.now() - new Date(s)) / 60000; return !(m >= 1) ? '剛剛' : m < 60 ? `${Math.floor(m)} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : m < 10080 ? `${Math.floor(m / 1440)} 天前` : s.slice(0, 10); };
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200Z"/></svg>', TALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 11.500a8 8 0 0 1-11.600 7.100L4 20l1.400-4.500A8 8 0 1 1 20.500 11.500Z"/></svg>';
 const pkey = p => p.uid + '/' + p.id; let findPost = v => feed?.list.find(p => pkey(p) === v);
@@ -117,7 +117,7 @@ function postCard(p) {
 /* ---------- 頁面 ---------- */
 function authPage() {
   const up = authMode === 'up';
-  return `<section class="hero authhero" style="${art(['#f0a45f', '#d97aa0', '#8f5bd6', '#3a1a2a'], 'friends')}"><div class="ht"><h1>和朋友一起<br>喝咖啡</h1></div></section><form class="card" data-f="auth"><div class="seg"><button type="button" data-a="authMode" data-v="in" class="${up ? '' : 'on'}">登入</button><button type="button" data-a="authMode" data-v="up" class="${up ? 'on' : ''}">註冊</button></div><label class="af"><span>email</span><input id="email" type="email" autocomplete="username" autocapitalize="none" required></label><label class="af"><span>密碼</span><input id="pass" type="password" minlength="8" maxlength="72" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>${up ? '<label class="agree"><input id="agree" type="checkbox" required><span>我知道咖啡紀錄、豆子和杯測會備份到雲端；只有我勾選分享的咖啡，朋友才看得到。服務管理者可接觸資料庫內容。</span></label>' : ''}<button class="pri" style="width:100%">${up ? '建立帳號' : '登入'}</button><p class="mute">${up ? '密碼至少 8 個字，請存進手機的密碼管理。目前沒有忘記密碼信。' : '不登入也能照常記錄，資料只留在這支手機。'}</p></form>`;
+  return `<section class="hero authhero" style="${art([0], 'friends')}"><div class="ht"><h1>和朋友一起<br>喝咖啡</h1></div></section><form class="card" data-f="auth"><div class="seg"><button type="button" data-a="authMode" data-v="in" class="${up ? '' : 'on'}">登入</button><button type="button" data-a="authMode" data-v="up" class="${up ? 'on' : ''}">註冊</button></div><label class="af"><span>email</span><input id="email" type="email" autocomplete="username" autocapitalize="none" required></label><label class="af"><span>密碼</span><input id="pass" type="password" minlength="8" maxlength="72" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>${up ? '<label class="agree"><input id="agree" type="checkbox" required><span>我知道咖啡紀錄、豆子和杯測會備份到雲端；只有我勾選分享的咖啡，朋友才看得到。服務管理者可接觸資料庫內容。</span></label>' : ''}<button class="pri" style="width:100%">${up ? '建立帳號' : '登入'}</button><p class="mute">${up ? '密碼至少 8 個字，請存進手機的密碼管理。目前沒有忘記密碼信。' : '不登入也能照常記錄，資料只留在這支手機。'}</p></form>`;
 }
 let shot; // 還沒儲存的新照片：undefined＝沒改，null＝移除
 async function shrink(file) {
@@ -230,5 +230,5 @@ let lastPull = 0;
 function wakeCloud() { if (!cloudOn || !auth || document.hidden) return; if (!me()) { if ($('#pface')) return; loadMe().catch(() => { }); return; } if (Date.now() - lastPull < 30000) return; lastPull = Date.now(); sync(); if (view.p === 'friends') loadFeed(); }
 document.addEventListener('visibilitychange', wakeCloud); addEventListener('online', () => { lastPull = 0; wakeCloud(); });
 addEventListener('hashchange', openFriendLink);
-openFriendLink(); wakeCloud(); if (cloudOn) render(false);
+openFriendLink(); wakeCloud();
 if (cloudOn && localStorage.getItem(IKEY)) useInvite();

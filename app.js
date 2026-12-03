@@ -19,7 +19,7 @@ let db = read(KEY, { brews: [], beans: [] }), draft = read(DKEY, null);
 let view = { p: 'log' }, query = '', tick = null, lock = null;
 
 function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('儲存失敗，手機空間可能不足，請先匯出備份'); return false; } }
-const save = () => put(KEY, db);
+const save = () => { const ok = put(KEY, db); if (ok) globalThis.onSave?.(); return ok; };
 const saveDraft = () => draft ? put(DKEY, draft) : localStorage.removeItem(DKEY);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
 const bean = id => db.beans.find(b => b.id === id);
@@ -79,7 +79,7 @@ const BN = '<ellipse cx="12" cy="12" rx="6.500" ry="9.500" transform="rotate(32 
 const beanIcon = on => `<svg class="bn ${on ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${BN}</svg>`;
 const rate = n => `<span class="beans" role="img" aria-label="${n} 分，滿分 5">${[1, 2, 3, 4, 5].map(i => beanIcon(i <= n)).join('')}</span>`;
 const ico = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICON = { log: ico('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2"/>'), beans: ico('<ellipse cx="12" cy="12" rx="6" ry="9" transform="rotate(35 12 12)"/><path d="M16.5 5C13 9 14 14 7.500 19"/>'), '+': ico('<path d="M12 5v14M5 12h14"/>'), stats: ico('<path d="M5 20v-6M12 20V5M19 20v-9"/>') };
+const ICON = { log: ico('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2"/>'), beans: ico('<ellipse cx="12" cy="12" rx="6" ry="9" transform="rotate(35 12 12)"/><path d="M16.5 5C13 9 14 14 7.500 19"/>'), '+': ico('<path d="M12 5v14M5 12h14"/>'), stats: ico('<path d="M5 20v-6M12 20V5M19 20v-9"/>'), friends: ico('<circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c.5-3.500 3-5.500 6-5.500s5.500 2 6 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.500c2 .8 3.200 2.500 3.500 5"/>') };
 const dots = f => f?.length ? `<div class="tags">${f.map(x => `<span><i style="background:${fc(x)}"></i>${esc(x)}</span>`).join('')}</div>` : '';
 
 /* ---------- 表單元件 ---------- */
@@ -247,7 +247,7 @@ const PAGES = { log: logPage, brew: brewPage, beans: beansPage, shops: shopsPage
 const fillRange = t => t.style.setProperty('--p', (t.value - t.min) / (t.max - t.min) * 100 + '%');
 function render(top = true) {
   const y = scrollY; $('#app').innerHTML = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join', 'wait'].includes(view.p) ? 'none' : '';
-  $('#nav').innerHTML = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}" class="${view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') ? 'cur' : ''}">${ICON[p]}<span>${t}</span><i></i></button>`).join('');
+  $('#nav').innerHTML = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ...(globalThis.cloudReady?.() ? [['friends', '朋友']] : []), ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}" class="${view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') || (p === 'friends' && ['people', 'me'].includes(view.p)) ? 'cur' : ''}">${ICON[p]}<span>${t}</span><i></i></button>`).join('');
   document.querySelectorAll('input[type=range]').forEach(fillRange); scrollTo(0, top ? 0 : y); clearInterval(tick);
   if (draft?.start && view.p === 'form') tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = mmss(elapsed()); }, 200);
 }
@@ -258,8 +258,8 @@ function countUp() { if (still.matches) return; document.querySelectorAll('[data
 function morph(paint) { if (!document.startViewTransition || still.matches || document.hidden) { paint(); return Promise.resolve(); } const v = document.startViewTransition(paint); v.ready.catch(() => { }); return v.finished.catch(() => { }); }
 function go(p, id) {
   const old = view, pos = v => v.p + (v.id || ''); closeSheet(); scrolls[pos(old)] = scrollY;
-  const pop = (p === 'log' && old.p === 'brew') || (p === 'shops' && old.p === 'shop') || (p === 'beans' && old.p === 'shops') || (p === 'log' && old.p === 'cups') || (p === 'cups' && old.p === 'cup') || (p === 'cup' && old.p === 'score');
-  const nav = pop ? 'pop' : p === 'form' ? 'up' : old.p === 'form' ? 'down' : ['log', 'beans', 'stats'].includes(p) ? 'tab' : 'push';
+  const pop = (p === 'log' && old.p === 'brew') || (p === 'shops' && old.p === 'shop') || (p === 'beans' && old.p === 'shops') || (p === 'log' && old.p === 'cups') || (p === 'cups' && old.p === 'cup') || (p === 'cup' && old.p === 'score') || (p === 'friends' && ['people', 'me'].includes(old.p));
+  const nav = pop ? 'pop' : p === 'form' ? 'up' : old.p === 'form' ? 'down' : ['log', 'beans', 'stats', 'friends'].includes(p) ? 'tab' : 'push';
   if (p === 'shop' && old.id !== id) { shopQ = ''; shopAll = false; }
   document.documentElement.dataset.nav = nav; view = { p, id }; let c; watch();
   morph(() => {
@@ -271,7 +271,7 @@ function go(p, id) {
 const elapsed = () => ((draft?.base || 0) + (draft?.start ? Date.now() - draft.start : 0)) / 1000;
 async function wake(on) { try { if (on) lock = await navigator.wakeLock?.request('screen'); else { await lock?.release(); lock = null; } } catch { } }
 const blank = t => ({ id: uid(), type: t, at: now(), steps: [], flavors: [], sense: {}, rating: 0 });
-function start(kind, o, edit) { if (draft?.kind === 'brew' && kind === 'brew' && !confirm('有一筆還沒存的紀錄，要捨棄嗎？')) return go('form'); wake(false); draft = { kind, o: structuredClone(o), edit, base: 0 }; saveDraft(); go('form'); }
+function start(kind, o, edit) { if (draft?.kind === 'brew' && kind === 'brew' && !confirm('有一筆還沒存的紀錄，要捨棄嗎？')) return go('form'); wake(false); draft = { kind, o: structuredClone(o), edit, base: 0 }; if (kind === 'brew' && !edit) draft.o.share = !!globalThis.defaultShare?.(); saveDraft(); go('form'); }
 function done(p, id) { draft = null; saveDraft(); wake(false); go(p, id); }
 
 const A = {

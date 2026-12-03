@@ -195,7 +195,7 @@ Object.assign(A, {
   retryMe: guard(loadMe), reload() { busy = false; loadFeed(); }, moreFeed() { loadFeed(true); },
   async syncNow() { $('#cloud').textContent = '備份中…'; await sync(); },
   invite: guard(async () => { const u = `${location.origin}${location.pathname}#friend=${await rpc('my_code')}`; openSheet(`<div class="sb"><h1>邀請朋友</h1><p class="mute">朋友打開連結並註冊後，你會收到好友邀請，按接受才會互相看到動態。</p>${qrSvg(u)}<textarea readonly aria-label="邀請連結">${esc(u)}</textarea><button class="pri" style="width:100%" data-a="shareInvite">傳送連結</button></div>`); }),
-  shareInvite() { const u = $('#sheet textarea').value; if (navigator.share) navigator.share({ url: u, title: '咖啡手帳' }).catch(() => { }); else navigator.clipboard.writeText(u).then(() => toast('已複製連結'), () => toast('請長按連結複製')); },
+  shareInvite() { const u = $('#sheet textarea').value; if (navigator.share) navigator.share({ url: u, title: '咖咖地圖' }).catch(() => { }); else navigator.clipboard.writeText(u).then(() => toast('已複製連結'), () => toast('請長按連結複製')); },
   newCode: guard(async () => { if (!confirm('重設後，舊的邀請連結會失效。')) return; await rpc('my_code', { renew: true }); toast('已重設'); }),
   okFriend: guard(async v => { await rpc('accept_friend', { u: v }); toast('已成為朋友'); await loadFeed(); }),
   noFriend: guard(async v => { const x = people.find(p => p.id === v); if (!confirm(x?.ok ? `移除 ${x.name}？之後互相看不到動態。` : '確定嗎？')) return; const [a, b] = [auth.id, v].sort(); await api(`friends?a=eq.${a}&b=eq.${b}`, { method: 'DELETE' }); if (view.p === 'who') go('people'); await loadFeed(); }),

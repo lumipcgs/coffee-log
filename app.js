@@ -325,13 +325,13 @@ const A = {
   editBean(v) { if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄'); start('bean', bean(v), true); },
   saveBean() { const n = draft.o; n.name = (n.name || '').trim(); if (!n.name) return toast('請填名稱'); const prev = db.beans; db.beans = prev.some(x => x.id === n.id) ? prev.map(x => x.id === n.id ? n : x) : [n, ...prev]; if (!save()) { db.beans = prev; return; } done('beans'); toast('已儲存'); },
   delBean() { if (!confirm('確定刪除這包豆子？沖煮紀錄會保留。')) return; const id = draft.o.id; db.beans = db.beans.filter(x => x.id !== id); save(); done('beans'); },
-  export: () => share(`咖啡手帳-${day(new Date())}.json`, JSON.stringify({ app: 'coffeelog', v: 1, ...db }), 'application/json'),
+  export: () => share(`咖咖地圖-${day(new Date())}.json`, JSON.stringify({ app: 'coffeelog', v: 1, ...db }), 'application/json'),
   csv() {
     const K = ['at', 'type', 'beanName', 'method', 'filter', 'grinder', 'grind', 'coarse', 'micron', 'dose', 'water', 'temp', 'waterType', 'ppm', 'bloomW', 'bloomT', 'bar', 'ice', 'tbt', 'first', 'draw', 'yield', 'tds', 'drink', 'shop', 'size', 'hot', 'shopBean', 'extra', 'rating', 'notes', 'place', 'wx'];
     const L = ['時間', '類型', '豆子', '沖煮方式', '濾紙', '磨豆機', '刻度', '粗細', '顆粒度µm', '粉量g', '水量g', '水溫', '用水', 'ppm', '悶蒸水量', '悶蒸秒', '壓力', '冰塊', 'TBT秒', '第一滴秒', '滴濾完成秒', '液重g', 'TDS', '飲品', '店家', '杯量', '冷熱', '店家豆', '加料', '評分', '心得', '地點', '天氣', '粉水比', '萃取率', '風味', '注水', '杯測', '價錢'];
     const c = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
     const rows = sorted().map(b => [...K.map(k => k === 'type' ? (b.type === 'home' ? '自己沖' : '外面喝') : k === 'beanName' ? beanName(b) : b[k]), ratioOf(b) && rd(ratioOf(b), 2), eyOf(b) && rd(eyOf(b), 2), (b.flavors || []).join('、'), (b.steps || []).map(s => `${mmss(s.t || 0)} ${s.w || ''}g ${s.note || ''}`.trim()).join('; '), SENSE.filter(([k]) => b.sense?.[k] != null).map(([k, l]) => l + b.sense[k]).join(' '), cost(b) != null ? rd(cost(b)) : '']);
-    share(`咖啡手帳-${day(new Date())}.csv`, '﻿' + [L, ...rows].map(r => r.map(c).join(',')).join('\r\n'), 'text/csv');
+    share(`咖咖地圖-${day(new Date())}.csv`, '﻿' + [L, ...rows].map(r => r.map(c).join(',')).join('\r\n'), 'text/csv');
   },
   import: () => $('#file').click(),
 };
@@ -379,7 +379,7 @@ document.addEventListener('change', async e => {
     j.brews.forEach(b => { b.rating = Math.min(5, Math.max(0, Math.round(num(b.rating) || 0))); b.steps = Array.isArray(b.steps) ? b.steps : []; b.flavors = Array.isArray(b.flavors) ? b.flavors : []; b.sense = Object.fromEntries(Object.entries(b.sense || {}).filter(x => typeof x[1] === 'number')); });
     const merge = (a, b) => [...new Map([...a, ...b].map(x => [x.id, x])).values()], prev = db;
     db = { brews: merge(db.brews, j.brews), beans: merge(db.beans, j.beans), shops: [...new Set([...(db.shops || []), ...(Array.isArray(j.shops) ? j.shops : [])])].filter(okHost), cups: merge(db.cups || [], (Array.isArray(j.cups) ? j.cups : []).map(cleanCup).filter(Boolean)) }; if (!save()) { db = prev; return; } render(); toast('匯入完成');
-  } catch { toast('這不是咖啡手帳的備份檔'); }
+  } catch { toast('這不是咖咖地圖的備份檔'); }
   e.target.value = '';
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && draft?.start) wake(true); });

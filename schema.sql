@@ -1,4 +1,4 @@
--- 咖啡手帳朋友圈：整段貼到 Supabase 的 SQL Editor 執行一次
+-- 咖咖地圖朋友圈：整段貼到 Supabase 的 SQL Editor 執行一次
 begin;
 create table public.profiles (
   id uuid primary key default auth.uid() references auth.users on delete cascade,

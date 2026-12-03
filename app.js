@@ -1,6 +1,7 @@
 'use strict';
 const KEY = 'coffeelog.data', DKEY = 'coffeelog.draft';
-const METHODS = ['V60', 'Orea', 'SworksDesign', 'Kalita 蛋糕濾杯', 'Origami', 'Chemex', '聰明濾杯', '愛樂壓', '法式濾壓', '義式濃縮', '摩卡壺', '虹吸', '冰滴', '冷萃', '美式咖啡機'];
+const MTKEY = 'coffeelog.methods', myMethods = () => { const l = read(MTKEY, []); return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, 30) : []; };
+const METHODS = ['Orea', 'SworksDesign'];
 const DRINKS = ['美式', '拿鐵', '卡布奇諾', '濃縮', '澳白', '摩卡', '手沖', '冰滴', '冷萃', '低因'];
 const FLAVORS = ['花香', '柑橘', '莓果', '核果', '熱帶水果', '紅茶', '蜂蜜', '焦糖', '巧克力', '堅果', '香料', '酒香', '煙燻', '草本'];
 const SENSE = [['aroma', '香氣'], ['acidity', '酸質'], ['sweet', '甜感'], ['bitter', '苦味'], ['body', '醇厚度'], ['after', '餘韻'], ['balance', '平衡']];
@@ -138,7 +139,7 @@ function brewForm() {
   return `<div class="row between bar"><button class="link" data-a="cancel">取消</button><button class="pri" data-a="saveBrew">儲存</button></div><h1>${draft.edit ? '編輯紀錄' : '記一杯'}</h1>
   <div class="seg"><button data-a="type" data-v="home" class="${home ? 'on' : ''}">自己沖</button><button data-a="type" data-v="shop" class="${home ? '' : 'on'}">外面喝</button></div>
   ${home ? `<div class="card grid"><h2 class="full" style="margin:0">豆子與器具</h2>
-  ${sel(b, 'beanId', '豆子', opts, 'full')}<div class="chips scroll full">${[...new Set([...past('method'), ...METHODS])].map(x => `<button data-a="method" data-v="${esc(x)}" class="${b.method === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>${lf(b, 'method', '沖煮方式', [...new Set([...past('method'), ...METHODS])])}${lf(b, 'filter', '濾紙／濾網', past('filter'))}
+  ${sel(b, 'beanId', '豆子', opts, 'full')}<div class="chips scroll full">${[...new Set([...METHODS, ...myMethods(), ...(b.method ? [b.method] : [])])].map(x => `<button data-a="method" data-v="${esc(x)}" class="${b.method === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-a="addMethod">＋ 自己加</button></div>${myMethods().includes(b.method) ? `<button type="button" class="link full" data-a="rmMethod">從清單移除「${esc(b.method)}」</button>` : ''}${lf(b, 'method', '沖煮方式', [...new Set([...past('method'), ...METHODS])])}${lf(b, 'filter', '濾紙／濾網', past('filter'))}
   ${lf(b, 'grinder', '磨豆機', past('grinder'))}${fld(b, 'grind', '研磨刻度')}${sel(b, 'coarse', '粗細', [['', '未選擇'], ...strs(['極細', '細', '中細', '中', '中粗', '粗', '極粗'])])}${nf(b, 'micron', '顆粒度 µm')}</div>
   <div class="card grid"><h2 class="full" style="margin:0">配方</h2>${nf(b, 'dose', '粉量 g')}${nf(b, 'water', '注水量 g')}
   <label class="f"><span>粉水比 1 :</span><input id="ratio" inputmode="decimal" value="${ratioOf(b) ? rd(ratioOf(b), 2) : ''}"></label>${nf(b, 'temp', '水溫 °C')}
@@ -277,6 +278,8 @@ const A = {
   cancel() { const p = draft.kind === 'bean' ? 'beans' : 'log'; if (confirm('不儲存就離開嗎？')) done(p); },
   type(v) { draft.o.type = v; saveDraft(); document.documentElement.dataset.nav = 'tab'; morph(() => render(false)); },
   drink(v) { draft.o.drink = v; saveDraft(); render(false); },
+  addMethod() { const v = prompt('濾杯或沖煮方式')?.trim().slice(0, 30); if (!v) return; if (!METHODS.includes(v) && !myMethods().includes(v) && !put(MTKEY, [...myMethods(), v])) return; A.method(v); },
+  rmMethod() { const v = draft.o.method; if (!put(MTKEY, myMethods().filter(x => x !== v))) return; draft.o.method = METHODS[0]; saveDraft(); render(false); toast('已移除，以前的紀錄會保留'); },
   method(v) { draft.o.method = v; saveDraft(); const l = $('.chips.scroll').scrollLeft; render(false); $('.chips.scroll').scrollLeft = l; },
   rate(v) { draft.o.rating = draft.o.rating === +v ? 0 : +v; saveDraft(); render(false); },
   flavor(v) { const f = draft.o.flavors, i = f.indexOf(v); i < 0 ? f.push(v) : f.splice(i, 1); saveDraft(); render(false); },

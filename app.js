@@ -1,6 +1,6 @@
 'use strict';
 const KEY = 'coffeelog.data', DKEY = 'coffeelog.draft';
-const METHODS = ['V60', 'Kalita 蛋糕濾杯', 'Origami', 'Chemex', '聰明濾杯', '愛樂壓', '法式濾壓', '義式濃縮', '摩卡壺', '虹吸', '冰滴', '冷萃', '美式咖啡機'];
+const METHODS = ['V60', 'Orea', 'SworksDesign', 'Kalita 蛋糕濾杯', 'Origami', 'Chemex', '聰明濾杯', '愛樂壓', '法式濾壓', '義式濃縮', '摩卡壺', '虹吸', '冰滴', '冷萃', '美式咖啡機'];
 const DRINKS = ['美式', '拿鐵', '卡布奇諾', '濃縮', '澳白', '摩卡', '手沖', '冰滴', '冷萃', '低因'];
 const FLAVORS = ['花香', '柑橘', '莓果', '核果', '熱帶水果', '紅茶', '蜂蜜', '焦糖', '巧克力', '堅果', '香料', '酒香', '煙燻', '草本'];
 const SENSE = [['aroma', '香氣'], ['acidity', '酸質'], ['sweet', '甜感'], ['bitter', '苦味'], ['body', '醇厚度'], ['after', '餘韻'], ['balance', '平衡']];
@@ -157,7 +157,7 @@ function brewForm() {
 function beansPage() {
   const card = n => { const l = left(n), w = num(n.weight); return `<button class="bag ${okImg(n.img) ? 'pic' : ''}" data-a="openBean" data-v="${esc(n.id)}" style="${art([], n.name)}">${okImg(n.img) ? pic(n.img) : ''}<span class="bt"><small>${esc([n.roaster, n.roast].filter(Boolean).join('　'))}</small><b>${esc(n.name)}</b><small class="num">${[n.process, n.roastDate && `第 ${age(n.roastDate)} 天`, l != null && `剩 ${rd(l)} g`].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' ')}</small>${l != null ? `<i class="meter"><i style="width:${Math.max(0, Math.min(100, l / w * 100 || 0))}%"></i></i>` : ''}</span></button>`; };
   const a = db.beans.filter(x => !x.done), z = db.beans.filter(x => x.done);
-  return `<div class="row between"><h1>豆子</h1><button class="pri" data-a="newBean">新增</button></div><button class="browse" data-go="shops"><span><b>逛烘豆商</b><small>從 SEY 等官網把豆卡加進來</small></span>${ico('<path d="M9 5l7 7-7 7"/>')}</button>${a.length ? `<div class="shelf">${a.map(card).join('')}</div>` : '<p class="mute empty">把豆子建檔後，會自動扣庫存、算養豆天數和每杯成本。</p>'}${z.length ? `<div class="day">已喝完</div><div class="shelf old">${z.map(card).join('')}</div>` : ''}`;
+  return `<div class="row between"><h1>豆子</h1><button class="pri" data-a="newBean">新增</button></div><button class="browse" data-a="drawOpen"><span><b>抽豆子</b><small>不知道喝什麼就交給運氣</small></span>${ico('<path d="M9 5l7 7-7 7"/>')}</button><button class="browse" data-go="shops"><span><b>逛烘豆商</b><small>從 SEY 等官網把豆卡加進來</small></span>${ico('<path d="M9 5l7 7-7 7"/>')}</button>${a.length ? `<div class="shelf">${a.map(card).join('')}</div>` : '<p class="mute empty">把豆子建檔後，會自動扣庫存、算養豆天數和每杯成本。</p>'}${z.length ? `<div class="day">已喝完</div><div class="shelf old">${z.map(card).join('')}</div>` : ''}`;
 }
 function beanForm() {
   const n = draft.o;
@@ -327,8 +327,8 @@ const A = {
   delBean() { if (!confirm('確定刪除這包豆子？沖煮紀錄會保留。')) return; const id = draft.o.id; db.beans = db.beans.filter(x => x.id !== id); save(); done('beans'); },
   export: () => share(`咖啡手帳-${day(new Date())}.json`, JSON.stringify({ app: 'coffeelog', v: 1, ...db }), 'application/json'),
   csv() {
-    const K = ['at', 'type', 'beanName', 'method', 'filter', 'grinder', 'grind', 'coarse', 'micron', 'dose', 'water', 'temp', 'waterType', 'ppm', 'bloomW', 'bloomT', 'bar', 'ice', 'tbt', 'first', 'draw', 'yield', 'tds', 'drink', 'shop', 'size', 'hot', 'shopBean', 'extra', 'rating', 'notes'];
-    const L = ['時間', '類型', '豆子', '沖煮方式', '濾紙', '磨豆機', '刻度', '粗細', '顆粒度µm', '粉量g', '水量g', '水溫', '用水', 'ppm', '悶蒸水量', '悶蒸秒', '壓力', '冰塊', 'TBT秒', '第一滴秒', '滴濾完成秒', '液重g', 'TDS', '飲品', '店家', '杯量', '冷熱', '店家豆', '加料', '評分', '心得', '粉水比', '萃取率', '風味', '注水', '杯測', '價錢'];
+    const K = ['at', 'type', 'beanName', 'method', 'filter', 'grinder', 'grind', 'coarse', 'micron', 'dose', 'water', 'temp', 'waterType', 'ppm', 'bloomW', 'bloomT', 'bar', 'ice', 'tbt', 'first', 'draw', 'yield', 'tds', 'drink', 'shop', 'size', 'hot', 'shopBean', 'extra', 'rating', 'notes', 'place', 'wx'];
+    const L = ['時間', '類型', '豆子', '沖煮方式', '濾紙', '磨豆機', '刻度', '粗細', '顆粒度µm', '粉量g', '水量g', '水溫', '用水', 'ppm', '悶蒸水量', '悶蒸秒', '壓力', '冰塊', 'TBT秒', '第一滴秒', '滴濾完成秒', '液重g', 'TDS', '飲品', '店家', '杯量', '冷熱', '店家豆', '加料', '評分', '心得', '地點', '天氣', '粉水比', '萃取率', '風味', '注水', '杯測', '價錢'];
     const c = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
     const rows = sorted().map(b => [...K.map(k => k === 'type' ? (b.type === 'home' ? '自己沖' : '外面喝') : k === 'beanName' ? beanName(b) : b[k]), ratioOf(b) && rd(ratioOf(b), 2), eyOf(b) && rd(eyOf(b), 2), (b.flavors || []).join('、'), (b.steps || []).map(s => `${mmss(s.t || 0)} ${s.w || ''}g ${s.note || ''}`.trim()).join('; '), SENSE.filter(([k]) => b.sense?.[k] != null).map(([k, l]) => l + b.sense[k]).join(' '), cost(b) != null ? rd(cost(b)) : '']);
     share(`咖啡手帳-${day(new Date())}.csv`, '﻿' + [L, ...rows].map(r => r.map(c).join(',')).join('\r\n'), 'text/csv');

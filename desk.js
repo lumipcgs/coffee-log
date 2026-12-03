@@ -8,13 +8,13 @@ const keyNums = b => (b.type === 'shop' ? [['杯量', b.size], ['價錢', cost(b
 /* ---------- 紀錄 ---------- */
 function logPage() {
   const t = db.brews.filter(b => b.at.startsWith(day(new Date())));
-  return `<div class="top"><div><h1 class="num">${p2(new Date().getMonth() + 1)}<i>.</i>${p2(new Date().getDate())}</h1><p class="num">今天 <span data-n="${t.length}">${t.length}</span> 杯</p></div>${globalThis.homeFace?.() || ''}</div>
-  <div class="go2"><button data-go="cups">團體杯測</button><button data-go="shops">逛烘豆商</button><button data-a="looks">外觀</button></div>
+  return `<div class="top"><div><h1 class="num">${p2(new Date().getMonth() + 1)}<i>.</i>${p2(new Date().getDate())}</h1><p class="num">今天 <span data-n="${t.length}">${t.length}</span> 杯</p>${hereLine()}</div>${globalThis.homeFace?.() || ''}</div>
+  <div class="go2"><button data-go="cups">團體杯測</button><button data-go="shops">逛烘豆商</button><button data-a="drawOpen">抽豆子</button><button data-a="looks">外觀</button></div>
   ${draft?.kind === 'brew' ? '<button class="resume" data-a="resume">有一筆還沒存的紀錄，繼續</button>' : ''}
   <div class="find2"><input id="q" type="search" placeholder="搜尋豆子、店家、心得" aria-label="搜尋" value="${esc(query)}"><div class="sw2" role="group" aria-label="顯示方式">${[['label', '標籤'], ['rows', '清單']].map(([v, n]) => `<button data-a="mode" data-v="${v}" class="${mode === v ? 'on' : ''}" aria-pressed="${mode === v}">${n}</button>`).join('')}</div></div><div id="list" class="${mode}">${listHtml()}</div>`;
 };
 function listHtml() {
-  const q = query.trim().toLowerCase(), all = sorted().filter(b => !q || [title(b), b.method, b.shop, b.notes, b.grinder, ...(b.flavors || [])].join(' ').toLowerCase().includes(q)); let d = '';
+  const q = query.trim().toLowerCase(), all = sorted().filter(b => !q || [title(b), b.method, b.shop, b.place, b.wx, b.notes, b.grinder, ...(b.flavors || [])].join(' ').toLowerCase().includes(q)); let d = '';
   if (!all.length) return `<p class="mute empty">${q ? '找不到符合的紀錄。' : '還沒有紀錄。點右下角的＋開始。自己沖的話，先到「豆子」建檔會更方便。'}</p>`;
   const dn = b => { const k = b.at.slice(0, 10), a = age(k); return a === 0 ? '今天' : a === 1 ? '昨天' : `${+k.slice(5, 7)}/${+k.slice(8)}`; };
   return all.slice(0, shown).map(b => {
@@ -32,7 +32,7 @@ function brewPage() {
   return `<article class="lp" style="${skin(b)}"><div class="heads"><button data-go="log" aria-label="返回">${ico('<path d="M14.500 5l-7 7 7 7"/>')}</button><button data-a="editBrew">編輯</button></div>
   <h1>${esc(title(b))}</h1><p class="num">${esc(subOf(b))}</p><p class="num">${esc(b.at.replace('T', '　'))}</p>
   <div class="lpb">${b.rating ? `<div class="huge num" aria-label="評分 ${b.rating}，滿分 5">${b.rating}/5</div>` : '<div class="gap"></div>'}
-  ${dl([['風味', (b.flavors || []).join('、')], ...main, ['價錢', q != null && (num(b.price) == null ? '約 ' : '') + '$' + rd(q)]])}
+  ${dl([['風味', (b.flavors || []).join('、')], ...main, ['價錢', q != null && (num(b.price) == null ? '約 ' : '') + '$' + rd(q)], ['地點', b.place], ['天氣', b.wx]])}
   ${b.steps?.length ? `<h2>注水</h2>${pourChart(b)}${dl(b.steps.map(s => [mmss(s.t || 0), [u(s.w, ' g'), s.note].filter(Boolean).join('　') || '—']))}` : ''}
   ${b.notes || Object.keys(b.sense || {}).length ? `<h2>心得</h2>${radar(b)}${dl(SENSE.map(([k, l]) => [l, b.sense?.[k] != null ? String(b.sense[k]) : '']))}${b.notes ? `<p class="nt">${esc(b.notes)}</p>` : ''}` : ''}
   <button class="pri wide" data-a="again">用同樣參數再記一杯</button><button class="wide del" data-a="delBrew">刪除這筆</button></div></article>`;
@@ -83,7 +83,7 @@ const reRatio = () => ratioOf(re) ? '1:' + rd(ratioOf(re)) : '—';
 function reHtml() {
   return `<div class="sb rs"><h1>${esc(title(re))}</h1><p class="mute">照上次，改不一樣的就好</p>${reKeys().map(k => `<div class="ln"><span>${QK[k][0]}</span><span class="st"><button data-a="reStep" data-v="${k}:-1" aria-label="減少${QK[k][0]}">−</button><output class="num" id="re-${k}">${rd(num(re[k]), 2)}</output><button data-a="reStep" data-v="${k}:1" aria-label="增加${QK[k][0]}">＋</button></span></div>`).join('')}${re.type === 'home' ? `<div class="ln"><span>粉水比</span><output class="num" id="re-r">${reRatio()}</output></div>` : ''}<div class="ln"><span>評分</span><span class="st r5">${[1, 2, 3, 4, 5].map(i => `<button data-a="reRate" data-v="${i}" aria-label="${i} 分" aria-pressed="${re.rating === i}" class="${re.rating >= i ? 'on' : ''}">${i}</button>`).join('')}</span></div>${globalThis.cloudReady?.() && me() ? `<label class="ln"><span>分享給朋友</span><input type="checkbox" id="re-s" ${re.share ? 'checked' : ''}></label>` : ''}<button class="pri wide" data-a="reSave">儲存</button><button class="wide" data-a="reFull">${re.type === 'home' ? '到沖煮台計時' : '填更多'}</button></div>`;
 }
-function fresh(b) { const o = { ...structuredClone(b), id: uid(), at: now(), rating: 0, notes: '', flavors: [], sense: {}, steps: [], share: !!globalThis.defaultShare?.() }; for (const k of ['tbt', 'first', 'draw', 'tds', 'caffeine']) delete o[k]; if (!isEsp(o)) delete o.yield; if (o.type === 'home') delete o.price; return o; }
+function fresh(b) { const o = { ...structuredClone(b), id: uid(), at: now(), rating: 0, notes: '', flavors: [], sense: {}, steps: [], share: !!globalThis.defaultShare?.() }; for (const k of ['tbt', 'first', 'draw', 'tds', 'caffeine', 'place', 'wx']) delete o[k]; if (!isEsp(o)) delete o.yield; if (o.type === 'home') delete o.price; return o; }
 Object.assign(A, {
   mode(v) { mode = v; put(VKEY, v); morph(() => { render(false); }); },
   older() { shown += 60; $('#list').innerHTML = listHtml(); },
@@ -91,7 +91,7 @@ Object.assign(A, {
   sheetAgain(v) { const b = db.brews.find(x => x.id === v); if (!b) return; re = fresh(b); re.from = v; openSheet(reHtml()); },
   reStep(v) { const [k, s] = v.split(':'), o = $('#re-' + k); re[k] = String(Math.max(0, rd(num(re[k]) + s * QK[k][1], 2))); o.textContent = re[k]; o.classList.remove('bump'); void o.offsetWidth; o.classList.add('bump'); if ($('#re-r')) $('#re-r').textContent = reRatio(); },
   reRate(v) { re.rating = re.rating === +v ? 0 : +v; document.querySelectorAll('[data-a=reRate]').forEach(e => { e.classList.toggle('on', re.rating >= +e.dataset.v); e.setAttribute('aria-pressed', re.rating === +e.dataset.v); }); },
-  reSave() { const { from, ...o } = re, prev = db.brews; if ($('#re-s')) o.share = $('#re-s').checked; db.brews = [...prev, o]; if (!save()) { db.brews = prev; return; } closeSheet(); scrollTo(0, 0); render(); toast('已儲存'); const f = document.querySelector('[data-sw]'); if (f && !still.matches) f.animate([{ transform: 'translateY(-70px)', marginBottom: `-${f.offsetHeight}px`, opacity: 0 }, { transform: 'none', marginBottom: 0, opacity: 1 }], { duration: 520, delay: 200, fill: 'backwards', easing: EASE }); },
+  reSave() { const { from, ...o } = re, prev = db.brews; if ($('#re-s')) o.share = $('#re-s').checked; db.brews = [...prev, o]; if (!save()) { db.brews = prev; return; } stamp(o.id); closeSheet(); scrollTo(0, 0); render(); toast('已儲存'); const f = document.querySelector('[data-sw]'); if (f && !still.matches) f.animate([{ transform: 'translateY(-70px)', marginBottom: `-${f.offsetHeight}px`, opacity: 0 }, { transform: 'none', marginBottom: 0, opacity: 1 }], { duration: 520, delay: 200, fill: 'backwards', easing: EASE }); },
   reFull() { const { from, ...o } = re; closeSheet(); if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄'); o.share = !!globalThis.defaultShare?.(); start('brew', o); },
 });
 
@@ -183,7 +183,7 @@ Object.assign(A, {
   calGo(v) { calM = Math.min(0, calM + +v); repaintCal(); $(`[data-a=calGo][data-v="${v}"]`)?.focus({ preventScroll: true }); },
   dayOpen(v) { dayOpen(v, $(`[data-a=dayOpen][data-v="${v}"]`)); }, dayClose: () => closeDay(),
   dayGo(v) { closeDay(true); go('brew', v); },
-  pourSave(v) { const b = { ...blank('shop'), drink: v, size: poured + ' ml', share: false }, prev = db.brews; db.brews = [...prev, b]; if (!save()) { db.brews = prev; return; } closeSheet(); calM = 0; render(false); toast('已記下 ' + v); const e = $(`[data-v="${day(new Date())}"] em`); if (e && !still.matches) e.animate([{ transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 480, easing: EASE }); },
+  pourSave(v) { const b = { ...blank('shop'), drink: v, size: poured + ' ml', share: false }, prev = db.brews; db.brews = [...prev, b]; if (!save()) { db.brews = prev; return; } stamp(b.id); closeSheet(); calM = 0; render(false); toast('已記下 ' + v); const e = $(`[data-v="${day(new Date())}"] em`); if (e && !still.matches) e.animate([{ transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 480, easing: EASE }); },
 });
 { // 按住倒咖啡
   let t0 = 0, raf; const el = () => $('.cupb'); const set = ml => { const c = el(); if (!c) return; c.firstChild.style.transform = `scale(${Math.sqrt(ml / 500)})`; c.lastChild.textContent = ml ? ml + ' ml' : '按住'; c.classList.toggle('dark2', ml > 110); };
@@ -205,3 +205,4 @@ A.look = v => {
   document.documentElement.dataset.nav = 'tab'; morph(paint);
 };
 render();
+autoHere();

@@ -43,3 +43,5 @@ document.addEventListener('click', e => {
   if (view.p === 'log' && t.closest('.top h1') && tapped('d') === 5) { taps = 0; tumble(); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'setquake') { put(QKEY, !e.target.checked); if (e.target.checked) quake(4); } });
+// 換語言會重新載入，回到設定頁
+try { if (sessionStorage.getItem('coffeelog.goset')) { sessionStorage.removeItem('coffeelog.goset'); view = { p: 'set' }; render(); } } catch { }

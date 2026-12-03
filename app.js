@@ -54,14 +54,33 @@ const LABS = {
   pine: [['#3f5a48', '#f1efe9'], ['#8a5a34', '#f1efe9'], ['#6d7148', '#f1efe9'], ['#c9c3a6', '#151b17'], ['#5a3a30', '#f1efe9'], ['#93a794', '#151b17'], ['#b8913f', '#151b17'], ['#2d4a4c', '#f1efe9']],
   night: [['#22466b', '#f0f4f6'], ['#3f6f86', '#f0f4f6'], ['#54507e', '#f0f4f6'], ['#b9c7cf', '#0e1620'], ['#6a3b52', '#f0f4f6'], ['#84a9b5', '#0e1620'], ['#c2a878', '#0e1620'], ['#35414f', '#f0f4f6']],
   block: [['#1747d1', '#fff'], ['#ffd400', '#111'], ['#d9261f', '#fff'], ['#0d7a46', '#fff'], ['#f5b9d2', '#111'], ['#ff7a1a', '#111'], ['#9fd3ea', '#111'], ['#b9a5f0', '#111']],
+  machine: [['#b9c4ae', '#1c1d1a'], ['#f2703f', '#1c1d1a'], ['#1c1d1a', '#d7d8d3'], ['#a9aaa4', '#1c1d1a'], ['#e7b93c', '#1c1d1a'], ['#8fa1a7', '#1c1d1a'], ['#f3f3ef', '#1c1d1a'], ['#93a384', '#1c1d1a']],
+  print: [['#2f62c4', '#fff'], ['#b3244f', '#fff'], ['#0d7a5c', '#fff'], ['#d9a45a', '#12303a'], ['#e8937b', '#12303a'], ['#6b3524', '#fff'], ['#5b5fa8', '#fff'], ['#12303a', '#fff']],
+  quiet: ['#f2f2f4', '#eaf1ec', '#f4eeea', '#ebeef4', '#f4f1e6', '#f1ebf2', '#e8f0f2', '#efefec'].map(c => [c, '#000']),
+  y2k: ['#5fb4ff', '#ffd83d', '#ff8a9a', '#9be564', '#ff9ad5', '#ffab4a', '#56dfe8', '#c3a6ff'].map(c => [c, '#10143a']),
+  mag: [['#a8481f', '#fff'], ['#b0345f', '#fff'], ['#5a3a8c', '#fff'], ['#2b7178', '#fff'], ['#7a3520', '#fff'], ['#4a7043', '#fff'], ['#8f2560', '#fff'], ['#4a2c22', '#fff']],
+  blue: [['#174f95', '#eaf2fb'], ['#0b3163', '#eaf2fb'], ['#2661a8', '#fff'], ['#dfe9f5', '#0f3a73'], ['#12456f', '#eaf2fb'], ['#9fc1e6', '#0b2c57'], ['#0a2850', '#eaf2fb'], ['#1d5b86', '#eaf2fb']],
+  dark: [['#3a0b0b', '#ffa995'], ['#5a1010', '#ffc2b3'], ['#240606', '#ff9c86'], ['#7a1612', '#ffd9cf'], ['#481a12', '#ffb8a5'], ['#8c2a1a', '#ffe0d6'], ['#2f0d14', '#ffa995'], ['#631c10', '#ffc9ba']],
+  term: [['#07170b', '#7dff9b'], ['#1c1503', '#ffc44d'], ['#0d2513', '#8dffa8'], ['#061a1c', '#6cf0ff'], ['#10200a', '#b8ff6c'], ['#231006', '#ff9d5c'], ['#0a0f1f', '#8fb0ff'], ['#1c0a18', '#ff8fd8']],
+  news: [['#141414', '#f4f4f0'], ['#f1f1ec', '#141414'], ['#c9c9c2', '#141414'], ['#8c1c13', '#fff'], ['#3a3a38', '#f4f4f0'], ['#fafaf6', '#141414'], ['#adada6', '#141414'], ['#565652', '#fff']],
+  riso: [['#ff6b7f', '#1d2340'], ['#0071b5', '#fff'], ['#ffe800', '#1d2340'], ['#3cc98a', '#1d2340'], ['#ff8a57', '#1d2340'], ['#6d52a0', '#fff'], ['#6fd0ea', '#1d2340'], ['#ffb3c7', '#1d2340']],
+  glaze: [['#1f4e9e', '#fff'], ['#e3ebf5', '#12306b'], ['#2c63b5', '#fff'], ['#c9d9ee', '#12306b'], ['#12306b', '#fff'], ['#9dbbe2', '#0a1f47'], ['#fbfdff', '#12306b'], ['#345a94', '#fff']],
+  rain: [['#1b2440', '#e6e9f5'], ['#3a1136', '#ffd0ea'], ['#0c3a44', '#c9fbff'], ['#2a1f52', '#e2d8ff'], ['#141a24', '#e6e9f5'], ['#4a1530', '#ffd3de'], ['#12324f', '#d6ecff'], ['#22242c', '#e6e9f5']],
+  desert: [['#a4482a', '#fff3e2'], ['#d9a15c', '#2a1712'], ['#6b2c20', '#f4dfc8'], ['#e8c9a0', '#2a1712'], ['#4a5a50', '#f4ead8'], ['#c4713f', '#1f0f0a'], ['#8a3a4a', '#fbe3d8'], ['#3d4f5e', '#f4ead8']],
+  lab: [['#ffffff', '#0b0b0b'], ['#00c264', '#04210f'], ['#e9ecec', '#0b0b0b'], ['#0b0b0b', '#fafafa'], ['#d6f5e3', '#04210f'], ['#f2f24b', '#0b0b0b'], ['#c9d0d2', '#0b0b0b'], ['#b8e3ff', '#0b0b0b']],
 };
-/* 主題：id、名稱、說明、標籤配色、底色、文字色、重點色 */
-const THEMES = [['auto', '自動', '跟著手機切換石墨和雪線'], ['graphite', '石墨', '霧面黑、橘', 'gear', '#131516', '#ece9e2', '#e8622c'], ['snow', '雪線', '冷灰白、橘', 'gear', '#e4e5e2', '#16191b', '#c8430f'], ['pine', '松林', '深綠、黃銅', 'pine', '#151b17', '#e9e8dc', '#d9a93f'], ['night', '夜航', '深藍、冰藍', 'night', '#0e1620', '#e4eaee', '#62bcd1'], ['block', '色塊', '黑白底、鮮豔標籤', 'block', '#ffffff', '#111111', '#d9261f']];
+/* 主題：id、名稱、說明、標籤配色、底色、文字色、重點色、外殼（shell＝機能、flat＝素面、y2k）、字體 */
+const THEMES = [['auto', '自動', '跟著手機切換石墨和雪線'],
+  ['graphite', '石墨', '霧面黑、布紋', 'gear', '#131516', '#ece9e2', '#e8622c', 'shell'], ['snow', '雪線', '冷灰白、布紋', 'gear', '#e4e5e2', '#16191b', '#c8430f', 'shell'], ['pine', '松林', '深綠、黃銅', 'pine', '#151b17', '#e9e8dc', '#d9a93f', 'shell'], ['night', '夜航', '深藍、冰藍', 'night', '#0e1620', '#e4eaee', '#62bcd1', 'shell'],
+  ['block', '色塊', '大字、鮮豔標籤', 'block', '#ffffff', '#111111', '#d9261f', 'flat'], ['machine', '機台', '整個 app 都是沖煮台', 'machine', '#d7d8d3', '#1c1d1a', '#f04e16', 'flat'], ['print', '杯印', '淺藍灰、圓形', 'print', '#e9eef0', '#12303a', '#b3244f', 'flat'], ['quiet', '安靜', '只有文字和細線', 'quiet', '#ffffff', '#000000', '#1f7a4d', 'flat'], ['y2k', 'Y2K', '果凍、鍍鉻、CD', 'y2k', '#dbe8fb', '#141a4d', '#f04e16', 'y2k', 'Chiron+GoRound+TC:wght@400..900&family=Michroma'], ['mag', '雜誌', '最早的漸層和明體', 'mag', '#fbf8f5', '#1b1411', '#b04a20', 'flat', 'Noto+Serif+TC:wght@400;600'],
+  ['blue', '藍圖', '工程圖紙', 'blue', '#0f3f7d', '#eaf2fb', '#ffd75e', 'shell'], ['dark', '暗房', '只開一盞紅燈', 'dark', '#140303', '#ff9c86', '#ff4a2e', 'shell'], ['term', '終端機', '黑底綠字', 'term', '#050a06', '#7dff9b', '#ffc44d', 'shell'], ['news', '報紙', '黑白、鉛字', 'news', '#e3e3de', '#141414', '#9a1c12', 'shell', 'Noto+Serif+TC:wght@400;600;900'], ['riso', '孔版', '疊色、網點', 'riso', '#f2f3ef', '#1d2340', '#ff4c65', 'flat'], ['glaze', '青花', '白瓷、鈷藍', 'glaze', '#f3f6fa', '#12306b', '#1f4e9e', 'shell', 'Noto+Serif+TC:wght@400;600;900'], ['rain', '雨夜', '濕路面、霓虹', 'rain', '#0b0d14', '#e6e9f5', '#ff3d81', 'shell'], ['desert', '沙漠', '赤土、正午影子', 'desert', '#2a1712', '#f4dfc8', '#f2a33a', 'shell'], ['lab', '實驗室', '純白、標籤紙、亮綠', 'lab', '#fafafa', '#0b0b0b', '#00a651', 'shell']];
+const GROUPS = [['機能', ['graphite', 'snow', 'pine', 'night']], ['試過的', ['block', 'machine', 'print', 'quiet', 'y2k', 'mag']], ['新的', ['blue', 'dark', 'term', 'news', 'riso', 'glaze', 'rain', 'desert', 'lab']]];
 const TKEY = 'coffeelog.theme'; let theme = read(TKEY, 'graphite'), LAB = LABS.gear;
 const sysDark = matchMedia('(prefers-color-scheme:dark)'), themeNow = () => { const t = theme === 'auto' ? (sysDark.matches ? 'graphite' : 'snow') : theme; return THEMES.find(x => x[0] === t && x[3]) || THEMES[1]; };
 function applyTheme() {
-  const t = themeNow(), off = t[0] === 'block'; LAB = LABS[t[3]]; document.documentElement.dataset.theme = t[0]; $('#shell').disabled = off;
-  $('meta[name=theme-color]').content = off && sysDark.matches ? '#000000' : t[4];
+  const t = themeNow(), y = t[0] === 'y2k'; LAB = LABS[t[3]]; document.documentElement.dataset.theme = t[0]; $('#shell').disabled = t[7] !== 'shell'; $('#y2k').disabled = !y;
+  if (t[8] && !document.getElementById('f-' + t[0])) { const l = document.createElement('link'); l.id = 'f-' + t[0]; l.rel = 'stylesheet'; l.crossOrigin = 'anonymous'; l.referrerPolicy = 'no-referrer'; l.href = `https://fonts.googleapis.com/css2?family=${t[8]}&display=swap`; document.head.append(l); }
+  $('meta[name=theme-color]').content = sysDark.matches && y ? '#0a0d2b' : sysDark.matches && t[0] === 'block' ? '#000000' : t[4];
 }
 applyTheme(); sysDark.addEventListener('change', () => { applyTheme(); render(false); });
 // 等高線：同一個名字永遠是同一座山

@@ -197,7 +197,8 @@ Object.assign(A, {
 }
 
 /* ---------- 外觀 ---------- */
-const looksHtml = () => `<div class="sb rs"><h1>外觀</h1><div role="radiogroup" aria-label="主題">${THEMES.map(([id, n, d, l, bg, ink, hi]) => { const sw = id === 'auto' ? '<i style="background:#131516"></i><i style="background:#e4e5e2"></i>' : `<i style="background:${bg}"></i><i style="background:${ink}"></i><i style="background:${hi}"></i>${LABS[l].slice(0, 3).map(c => `<i style="background:${c[0]}"></i>`).join('')}`; return `<button class="look" role="radio" aria-checked="${theme === id}" data-a="look" data-v="${id}"><span><b>${n}</b><small>${d}</small></span><span class="sws" aria-hidden="true">${sw}</span></button>`; }).join('')}</div></div>`;
+const tile = ([id, n, d, l, bg, ink, hi]) => { const c = LABS[l] || LABS.gear, a = id === 'auto'; return `<button class="look t-${id}" role="radio" aria-checked="${theme === id}" data-a="look" data-v="${id}"><span class="pv" aria-hidden="true" style="background:${a ? 'linear-gradient(100deg,#131516 50%,#e4e5e2 50%)' : bg};color:${a ? '#ece9e2' : ink}"><em>12<u style="color:${hi || '#e8622c'}">.</u>03</em>${[0, 1, 2].map(i => `<i style="background:${c[i][0]}"></i>`).join('')}</span><b>${n}</b><small>${d}</small></button>`; };
+const looksHtml = () => `<div class="sb rs"><h1>外觀</h1><div role="radiogroup" aria-label="主題"><div class="lgrid">${tile(THEMES[0])}</div>${GROUPS.map(([n, ids]) => `<h2>${n}</h2><div class="lgrid">${ids.map(i => tile(THEMES.find(x => x[0] === i))).join('')}</div>`).join('')}</div></div>`;
 A.looks = () => openSheet(looksHtml());
 A.look = v => {
   theme = v; put(TKEY, v); const paint = () => { applyTheme(); render(false); document.querySelectorAll('.look').forEach(e => e.setAttribute('aria-checked', e.dataset.v === v)); };

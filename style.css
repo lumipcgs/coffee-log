@@ -172,3 +172,14 @@ nav{border-radius:38px;background:color-mix(in srgb,var(--card) 84%,transparent)
 .pr{display:flex;align-items:center;gap:12px;min-height:64px}.pr>b,.pr>div{flex:1;min-width:0;overflow-wrap:anywhere}.pr small{display:block;color:var(--mute)}.pr button{min-height:44px;padding:0 16px}
 .cm{display:flex;align-items:flex-start;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.cm>div{flex:1;min-width:0}.cm p{margin:4px 0 0;overflow-wrap:anywhere}.cm small{color:var(--mute);margin-left:8px}.cm button{border:0;background:none;min-width:44px;min-height:44px}.talk{padding-top:64px}.talk form{display:flex;gap:8px;margin-top:16px}.talk form input{flex:1;min-width:0;min-height:50px;border:0;border-radius:25px;background:var(--field);padding:0 18px;font-size:17px;color:var(--ink)}.talk form .pri{padding:0 20px}
 @media(prefers-reduced-motion:reduce){.post footer .pop svg{animation:none}}
+
+/* ===== 全站一套字體：只用粗細與大小分層次 ===== */
+:root{--font:"Noto Serif TC","Songti TC","PingFang TC",ui-serif,serif;--serif:var(--font);--title:var(--font)}
+body{font-family:var(--font);font-synthesis:none}
+.num,.kpi,.quad b,.timer,.big b,.sc,.date b,.glass b,.dial b{font-variant-numeric:lining-nums tabular-nums}
+.date b{font-size:68px;font-weight:600}.glass b{font-size:34px;font-weight:600}.kpi{font-size:40px;font-weight:600}.quad b{font-size:27px;font-weight:600}.timer{font-size:80px;font-weight:600}.dial b{font-size:108px;font-weight:600}.sc,.rank .sc{font-weight:600}
+b,strong,.mute b{font-weight:600}
+/* 大頭貼 */
+.ava{position:relative;overflow:hidden}.ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ava.xl{width:112px;height:112px;font-size:44px;box-shadow:0 16px 32px -14px #5a241599}
+.homeface{position:absolute;z-index:2;top:20px;right:20px;border:0;background:none;padding:0;min-height:48px;border-radius:50%}.homeface .ava{box-shadow:0 0 0 2px #ffffffb3}.homeface.txt{border-radius:24px;padding:0 18px;color:#fff;background:#ffffff2e;border:1px solid #ffffff4d;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:15px}
+.pick{text-align:center;margin-bottom:8px}.pick label{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:10px;min-height:44px}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0}.pick label:has(:focus-visible) .ava{outline:2px solid var(--acc);outline-offset:4px}.pick button{display:block;margin:4px auto 0;border:0;background:none;color:var(--mute);min-height:44px}.pick button[hidden]{display:none}

@@ -5,6 +5,7 @@ create table public.profiles (
   name text not null check (char_length(btrim(name)) between 1 and 20),
   color smallint not null default 0 check (color between 0 and 7),
   bio text not null default '' check (char_length(bio) <= 80),
+  photo text check (char_length(photo) <= 40000 and photo ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'),
   auto_share boolean not null default false
 );
 create table public.invites (

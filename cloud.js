@@ -5,7 +5,10 @@ const SKEY = 'coffeelog.auth', MKEY = 'coffeelog.sync', IKEY = 'coffeelog.invite
 let auth = read(SKEY, null), sy = read(MKEY, null), feed = null, people = null, authMode = 'in', cloudMsg = '', busy = false;
 const me = () => sy && auth && sy.owner === auth.id ? sy.me : null;
 const PAL = [['#f3b75e', '#d9793a', '#8a4a2a'], ['#f08aa5', '#c23a6b', '#5c1c3c'], ['#b493e6', '#6f4bc0', '#2c1a52'], ['#7fc4d6', '#2f7f9a', '#173a4a'], ['#9ccf7a', '#4d8f4a', '#1f3f22'], ['#ffd36b', '#e08a2c', '#6b3a12'], ['#ff9d7a', '#c4442a', '#4a1a12'], ['#a9b0bd', '#5d6270', '#22252d']];
-const face = (p, cls = '') => `<i class="ava ${cls}" style="${art(PAL[p?.color] || PAL[0], p?.id || 'x')}">${esc([...(p?.name || '?')][0])}</i>`;
+const okPhoto = u => typeof u === 'string' && u.length <= 40000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(u);
+const face = (p, cls = '') => `<i class="ava ${cls}" style="${art(PAL[p?.color] || PAL[0], p?.id || 'x')}">${okPhoto(p?.photo) ? `<img src="${p.photo}" alt="">` : esc([...(p?.name || '?')][0])}</i>`;
+const whole = p => p.uid === auth?.id ? me() : people?.find(x => x.id === p.uid) || p.who; // 動態只帶名字，照片從名單拿，省流量
+globalThis.homeFace = () => !cloudOn ? '' : me() ? `<button class="homeface" data-go="me" aria-label="個人檔案">${face(me(), 'lg')}</button>` : `<button class="homeface txt" data-go="friends">${auth ? '個人檔案' : '建立個人檔案'}</button>`;
 const text = (x, n) => typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, n) : '';
 
 globalThis.cloudReady = () => cloudOn;
@@ -28,7 +31,7 @@ function token() {
 }
 const api = async (p, o) => http('/rest/v1/' + p, o, await token());
 const rpc = (f, body = {}) => api('rpc/' + f, { method: 'POST', body });
-const signedOut = m => { auth = null; feed = people = null; localStorage.removeItem(SKEY); if (m) toast(m); if (view.p === 'friends' || view.p === 'me') { view = { p: 'friends' }; render(); } };
+const signedOut = m => { shot = undefined; auth = null; feed = people = null; localStorage.removeItem(SKEY); if (m) toast(m); if (view.p === 'friends' || view.p === 'me') { view = { p: 'friends' }; render(); } };
 const why = e => e instanceof ApiError ? ({ invalid_credentials: 'email 或密碼不對', user_already_exists: '這個 email 已註冊，請直接登入', weak_password: '密碼太弱，請換長一點的', email_address_invalid: '這個 email 不能用', over_request_rate_limit: '試太多次，請稍後再試', email_not_confirmed: '帳號還沒確認 email', signup_disabled: '目前不開放註冊' }[e.code] || (e.status === 429 ? '試太多次，請稍後再試' : '沒有成功，請再試一次')) : '連不上，請確認網路';
 
 /* ---------- 備份同步：逐筆比對，兩邊都改過以這支手機為準 ---------- */
@@ -108,7 +111,7 @@ const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3
 const pkey = p => p.uid + '/' + p.id, findPost = v => feed?.list.find(p => pkey(p) === v);
 function postCard(p) {
   const spec = (p.type === 'shop' ? [p.shop] : [p.method, p.dose && p.dose + ' g', p.ratio && '1:' + rd(p.ratio), p.temp && p.temp + '°C', p.tbt && mmss(p.tbt)]).filter(Boolean), on = p.likes.includes(auth.id), k = esc(pkey(p));
-  return `<article class="post"><header>${face(p.who)}<div><b>${esc(p.who.name)}</b><small class="num">${ago(p.at)}</small></div></header><div class="pc" style="${postArt(p)}"><div><small>${esc(p.type === 'shop' ? '外面喝' : p.roaster)}</small><h2>${esc(p.title)}</h2><small class="num">${esc(spec.join('　'))}</small>${p.rating ? rate(p.rating) : ''}</div></div>${p.flavors.length ? `<div class="tags">${p.flavors.map(f => `<span><i style="background:${fc(f)}"></i>${esc(f)}</span>`).join('')}</div>` : ''}${p.notes ? `<p class="pn">${esc(p.notes)}</p>` : ''}<footer><button data-a="like" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="喜歡">${HEART}<span class="num">${p.likes.length || ''}</span></button><button data-a="talk" data-v="${k}" aria-label="留言">${TALK}<span class="num">${p.comments.length || ''}</span></button></footer></article>`;
+  return `<article class="post"><header>${face(whole(p))}<div><b>${esc(p.who.name)}</b><small class="num">${ago(p.at)}</small></div></header><div class="pc" style="${postArt(p)}"><div><small>${esc(p.type === 'shop' ? '外面喝' : p.roaster)}</small><h2>${esc(p.title)}</h2><small class="num">${esc(spec.join('　'))}</small>${p.rating ? rate(p.rating) : ''}</div></div>${p.flavors.length ? `<div class="tags">${p.flavors.map(f => `<span><i style="background:${fc(f)}"></i>${esc(f)}</span>`).join('')}</div>` : ''}${p.notes ? `<p class="pn">${esc(p.notes)}</p>` : ''}<footer><button data-a="like" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="喜歡">${HEART}<span class="num">${p.likes.length || ''}</span></button><button data-a="talk" data-v="${k}" aria-label="留言">${TALK}<span class="num">${p.comments.length || ''}</span></button></footer></article>`;
 }
 
 /* ---------- 頁面 ---------- */
@@ -116,8 +119,22 @@ function authPage() {
   const up = authMode === 'up';
   return `<section class="hero authhero" style="${art(['#f0a45f', '#d97aa0', '#8f5bd6', '#3a1a2a'], 'friends')}"><div class="ht"><h1>和朋友一起<br>喝咖啡</h1></div></section><form class="card" data-f="auth"><div class="seg"><button type="button" data-a="authMode" data-v="in" class="${up ? '' : 'on'}">登入</button><button type="button" data-a="authMode" data-v="up" class="${up ? 'on' : ''}">註冊</button></div><label class="af"><span>email</span><input id="email" type="email" autocomplete="username" autocapitalize="none" required></label><label class="af"><span>密碼</span><input id="pass" type="password" minlength="8" maxlength="72" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>${up ? '<label class="agree"><input id="agree" type="checkbox" required><span>我知道咖啡紀錄、豆子和杯測會備份到雲端；只有我勾選分享的咖啡，朋友才看得到。服務管理者可接觸資料庫內容。</span></label>' : ''}<button class="pri" style="width:100%">${up ? '建立帳號' : '登入'}</button><p class="mute">${up ? '密碼至少 8 個字，請存進手機的密碼管理。目前沒有忘記密碼信。' : '不登入也能照常記錄，資料只留在這支手機。'}</p></form>`;
 }
+let shot; // 還沒儲存的新照片：undefined＝沒改，null＝移除
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); im.src = url; await im.decode(); const s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); if (!s) throw 0;
+    for (const [n, q] of [[256, .85], [256, .7], [192, .7], [128, .6]]) { c.width = c.height = n; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, n, n); const u = c.toDataURL('image/jpeg', q); if (okPhoto(u)) return u; }
+    throw 0;
+  } finally { URL.revokeObjectURL(url); }
+}
+function paintFace() { const p = { id: auth.id, name: $('#pname').value.trim(), color: +($('[name=pcol]:checked')?.value || 0), photo: shot === undefined ? me()?.photo : shot }; $('#pface').innerHTML = face(p, 'xl'); $('[data-a=noPhoto]').hidden = !p.photo; }
+document.addEventListener('change', async e => {
+  if (e.target.name === 'pcol') return paintFace(); if (e.target.id !== 'pfile' || !e.target.files[0]) return; const f = e.target.files[0]; e.target.value = '';
+  try { const u = await shrink(f); if (!$('#pface')) return; shot = u; paintFace(); } catch { toast('這張照片讀不到，請換一張'); }
+});
 function profileForm(p, first) {
-  return `<h1>${first ? '你的個人檔案' : '個人檔案'}</h1><form class="card" data-f="profile"><label class="af"><span>名字</span><input id="pname" maxlength="20" autocomplete="nickname" required value="${esc(p.name || '')}"></label><label class="af"><span>介紹（選填）</span><input id="pbio" maxlength="80" value="${esc(p.bio || '')}"></label><div class="lab">顏色</div><div class="pal">${PAL.map((c, i) => `<label><input type="radio" name="pcol" value="${i}" ${(p.color || 0) === i ? 'checked' : ''} aria-label="顏色 ${i + 1}"><i style="${art(c, 'p' + i)}"></i></label>`).join('')}</div><label class="agree"><input id="pauto" type="checkbox" ${p.auto_share ? 'checked' : ''}><span><b>自動分享新紀錄</b><br>朋友會看到豆子或飲品、店名、沖煮參數、風味、評分和心得。價錢不會分享，舊紀錄不會公開，每杯都能單獨關掉。</span></label><button class="pri" style="width:100%">${first ? '完成' : '儲存'}</button></form>`;
+  return `<h1>${first ? '你的個人檔案' : '個人檔案'}</h1><form class="card" data-f="profile"><div class="pick"><label><span id="pface">${face({ ...p, id: auth.id, photo: shot === undefined ? p.photo : shot }, 'xl')}</span><input id="pfile" type="file" accept="image/*" aria-label="選擇大頭貼"><b>選擇大頭貼</b></label><button type="button" data-a="noPhoto" ${(shot === undefined ? p.photo : shot) ? '' : 'hidden'}>移除照片</button></div><label class="af"><span>名字</span><input id="pname" maxlength="20" autocomplete="nickname" required value="${esc(p.name || '')}"></label><label class="af"><span>介紹（選填）</span><input id="pbio" maxlength="80" value="${esc(p.bio || '')}"></label><div class="lab">顏色</div><div class="pal">${PAL.map((c, i) => `<label><input type="radio" name="pcol" value="${i}" ${(p.color || 0) === i ? 'checked' : ''} aria-label="顏色 ${i + 1}"><i style="${art(c, 'p' + i)}"></i></label>`).join('')}</div><label class="agree"><input id="pauto" type="checkbox" ${p.auto_share ? 'checked' : ''}><span><b>自動分享新紀錄</b><br>朋友會看到豆子或飲品、店名、沖煮參數、風味、評分和心得。價錢不會分享，舊紀錄不會公開，每杯都能單獨關掉。</span></label><button class="pri" style="width:100%">${first ? '完成' : '儲存'}</button></form>`;
 }
 function friendsPage() {
   if (!auth) return authPage();
@@ -144,13 +161,13 @@ async function loadMe() {
     sy = { owner: id, base: {}, cur: null, posts: null };
   }
   sy.fresh = !r[0]; sy.me = r[0] || null; put(MKEY, sy); if (r[0]) { sync(); useInvite(); }
-  if (view.p === 'friends') render();
+  if ((view.p === 'friends' && !$('#pface')) || view.p === 'log') render(view.p === 'friends');
 }
 async function loadFeed(more) {
   if (busy) return; busy = true; const id = auth.id;
   try {
     const q = `posts?select=user_id,id,data,created_at,author:profiles!posts_user_id_fkey(id,name,color),likes(user_id),comments(id,user_id,name,body,created_at)&order=created_at.desc&limit=30${more && feed ? '&offset=' + feed.list.length : ''}`;
-    const [ps, fr] = await Promise.all([api(q), api('friends?select=a,b,asker,ok')]); const ids = fr.map(f => f.a === id ? f.b : f.a), pr = ids.length ? await api(`profiles?select=id,name,color,bio&id=in.(${ids.join()})`) : []; if (auth?.id !== id) return;
+    const [ps, fr] = await Promise.all([api(q), api('friends?select=a,b,asker,ok')]); const ids = fr.map(f => f.a === id ? f.b : f.a), pr = ids.length ? await api(`profiles?select=id,name,color,bio,photo&id=in.(${ids.join()})`) : []; if (auth?.id !== id) return;
     const list = ps.map(cleanPost); feed = { list: more && feed ? [...feed.list, ...list.filter(p => !feed.list.some(x => pkey(x) === pkey(p)))] : list, more: ps.length === 30, at: Date.now() };
     people = fr.map(f => ({ ...(pr.find(p => p.id === (f.a === id ? f.b : f.a)) || { id: f.a === id ? f.b : f.a, name: '（已離開）', bio: '' }), ok: f.ok, mine: f.asker === id }));
   } catch (e) { if (feed) toast(why(e)); } finally { busy = false; }
@@ -171,7 +188,9 @@ const repaint = p => { const f = $('#feed'); if (f) f.innerHTML = feedHtml(); if
 const guard = f => async v => { if (!auth) return; try { await f(v); } catch (e) { toast(why(e)); } };
 
 Object.assign(PAGES, { friends: friendsPage, people: peoplePage, me: mePage });
+for (const k of Object.keys(PAGES)) if (!['me', 'friends'].includes(k)) { const f = PAGES[k]; PAGES[k] = () => { shot = undefined; return f(); }; }
 Object.assign(A, {
+  noPhoto() { shot = null; paintFace(); },
   authMode(v) { const e = $('#email').value; authMode = v; render(false); $('#email').value = e; },
   retryMe: guard(loadMe), reload() { busy = false; loadFeed(); }, moreFeed() { loadFeed(true); },
   async syncNow() { $('#cloud').textContent = '備份中…'; await sync(); },
@@ -193,8 +212,8 @@ document.addEventListener('submit', async e => {
       const body = { email: $('#email').value.trim(), password: $('#pass').value }, j = await http(authMode === 'up' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body });
       if (!j?.access_token) return toast('請先到信箱確認帳號，再回來登入'); setAuth(j); await loadMe(); render();
     } else if (f === 'profile') {
-      const p = { id: auth.id, name: $('#pname').value.trim(), bio: $('#pbio').value.trim(), color: +($('[name=pcol]:checked')?.value || 0), auto_share: $('#pauto').checked }; if (!p.name) return toast('請填名字');
-      await api('profiles?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: p }); const first = sy.fresh; sy.me = p; sy.fresh = false; put(MKEY, sy); feed = null; toast('已儲存'); if (first) { sync(); useInvite(); } go('friends');
+      const p = { id: auth.id, name: $('#pname').value.trim(), bio: $('#pbio').value.trim(), color: +($('[name=pcol]:checked')?.value || 0), photo: shot === undefined ? me()?.photo ?? null : shot, auto_share: $('#pauto').checked }; if (!p.name) return toast('請填名字');
+      await api('profiles?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: p }); const first = sy.fresh; shot = undefined; sy.me = p; sy.fresh = false; put(MKEY, sy); feed = null; toast('已儲存'); if (first) { sync(); useInvite(); } go('friends');
     } else if (f === 'talk') {
       const p = findPost(e.target.dataset.v), body = $('#tbody').value.trim(); if (!body) return; const r = await api('comments', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { post_user: p.uid, post_id: p.id, user_id: auth.id, body } }); p.comments.push(r[0]); repaint(p);
     }
@@ -207,7 +226,7 @@ globalThis.defaultShare = () => cloudOn && me()?.auto_share === true;
 const stats0 = PAGES.stats;
 PAGES.stats = () => { const h = stats0(); return me() && cloudOn ? h.replace('紀錄只存在這支手機裡。刪除 app 或換手機前，請先匯出備份。', '已開啟雲端備份，登入同一個帳號就能找回。') : h; };
 let lastPull = 0;
-function wakeCloud() { if (!cloudOn || !auth || document.hidden) return; if (!me()) { loadMe().catch(() => { }); return; } if (Date.now() - lastPull < 30000) return; lastPull = Date.now(); sync(); if (view.p === 'friends') loadFeed(); }
+function wakeCloud() { if (!cloudOn || !auth || document.hidden) return; if (!me()) { if ($('#pface')) return; loadMe().catch(() => { }); return; } if (Date.now() - lastPull < 30000) return; lastPull = Date.now(); sync(); if (view.p === 'friends') loadFeed(); }
 document.addEventListener('visibilitychange', wakeCloud); addEventListener('online', () => { lastPull = 0; wakeCloud(); });
 addEventListener('hashchange', openFriendLink);
 openFriendLink(); wakeCloud(); if (cloudOn) render(false);

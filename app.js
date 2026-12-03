@@ -44,20 +44,23 @@ const sum = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
 const past = k => [...new Set(sorted().map(b => b[k]).filter(Boolean))];
 
 /* ---------- 插圖 ---------- */
-const FC = { '花香': '#c792c9', '柑橘': '#f2a33a', '莓果': '#c8395f', '核果': '#f08a6b', '熱帶水果': '#f4c430', '紅茶': '#b5562f', '蜂蜜': '#e3a52b', '焦糖': '#b9732f', '巧克力': '#6f4330', '堅果': '#a98258', '香料': '#a8452f', '酒香': '#8a3158', '煙燻': '#6d6d73', '草本': '#6f9a5b' };
-const RC = { '極淺焙': '#b57a45', '淺焙': '#9c6234', '中淺焙': '#864f2a', '中焙': '#6c3c21', '中深焙': '#532c1a', '深焙': '#3b2015' };
-const fc = f => FC[f] || '#8f9a94';
-function cup(b, size = 60) {
-  const name = b.drink || '', milk = b.type === 'shop' && /拿鐵|卡布|澳白|摩卡|奶/.test(name), iced = /冰/.test(b.hot || '') || num(b.ice) > 0;
-  const liq = milk ? '#b98655' : RC[bean(b.beanId)?.roast] || '#5b321d', f = (b.flavors || []).slice(0, 5), L = 2 * Math.PI * 45;
-  const ring = f.length ? f.map((x, i) => `<circle cx="50" cy="50" r="45" fill="none" stroke="${fc(x)}" stroke-width="7" stroke-dasharray="${L / f.length} ${L}" transform="rotate(${i * 360 / f.length - 90} 50 50)"/>`).join('') : '<circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="7"/>';
-  const art = milk ? '<path d="M50 69C35 58 31 49 36 42c4-5 11-4 14 2 3-6 10-7 14-2 5 7 1 16-14 27Z" fill="#fbf1e0"/>' : iced ? '<g fill="#fff" opacity=".32"><rect x="33" y="36" width="17" height="17" rx="4" transform="rotate(-14 41 44)"/><rect x="51" y="47" width="16" height="16" rx="4" transform="rotate(18 59 55)"/></g>' : `<circle cx="50" cy="50" r="27" fill="none" stroke="#d99a55" stroke-width="3" opacity=".55"/><path d="M34 42a19 19 0 0 1 14-11" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".4"/>`;
-  return `<svg class="cup" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${ring}<circle cx="50" cy="50" r="37" fill="#fffdf8"/><circle cx="50" cy="50" r="31" fill="${liq}"/>${art}</svg>`;
+const FC = { '花香': '#d9a3e6', '柑橘': '#ff9d2e', '莓果': '#e0315f', '核果': '#ff8f73', '熱帶水果': '#ffc931', '紅茶': '#c4532a', '蜂蜜': '#f2b134', '焦糖': '#d27a2c', '巧克力': '#6b3a2a', '堅果': '#b98a5a', '香料': '#b5402c', '酒香': '#8f2560', '煙燻': '#5d6270', '草本': '#6fae6a' };
+const RC = { '極淺焙': ['#f3b75e', '#d9793a', '#8a4a2a'], '淺焙': ['#f0a04b', '#c9622f', '#743822'], '中淺焙': ['#e08a45', '#a94f2a', '#5c2c1c'], '中焙': ['#c8743b', '#8a4126', '#452016'], '中深焙': ['#a85a32', '#69301f', '#331712'], '深焙': ['#8a4730', '#4b2218', '#20100d'] };
+const DC = [[/拿鐵|卡布|澳白|奶/, ['#f7dcb5', '#d8a06a', '#9a5f38']], [/摩卡/, ['#c98a63', '#6b3a2a', '#e8c4a0']], [/冷萃|冰滴/, ['#3f6f8c', '#7a3f2a', '#1d2430']], [/濃縮/, ['#d9812f', '#5a2a18', '#1f0f0b']], [/美式|黑/, ['#a3582f', '#4a2216', '#c9853f']]];
+const hash = t => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
+const fc = f => FC[f] || `hsl(${hash(f) % 360} 60% 58%)`;
+function colors(b) {
+  const base = b.type === 'shop' ? DC.find(([x]) => x.test(b.drink || ''))?.[1] || RC['中焙'] : RC[bean(b.beanId)?.roast] || RC['中淺焙'];
+  return [...(b.flavors || []).slice(0, 4).map(fc), ...base].slice(0, 5);
 }
-function server(v) {
-  const p = Math.min(1, v / 400), y = 112 - 76 * p;
-  return `<svg width="112" height="124" viewBox="0 0 112 124" role="img" aria-label="今日咖啡因約 ${v} 毫克"><defs><clipPath id="gl"><path d="M28 20h48l-3 18 17 58c3 11-3 18-13 18H27c-10 0-16-7-13-18l17-58Z"/></clipPath></defs><g clip-path="url(#gl)"><rect width="112" height="124" fill="#fff" opacity=".13"/>${v ? `<path d="M0 ${y}q14-6 28 0t28 0 28 0 28 0V124H0Z" fill="#d9904a"/><path d="M0 ${y + 6}q14 6 28 0t28 0 28 0 28 0V124H0Z" fill="#9c5526"/>` : ''}</g><path d="M28 20h48l-3 18 17 58c3 11-3 18-13 18H27c-10 0-16-7-13-18l17-58Z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M79 52c22-4 30 12 19 32" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M31 38h42" stroke="#fff" stroke-width="3" opacity=".7"/></svg>`;
+const beanColors = n => [...Object.keys(FC).filter(k => (n.flavor || '').includes(k)).slice(0, 3).map(fc), ...(RC[n.roast] || RC['中淺焙'])].slice(0, 5);
+// 用 id 當種子：同一杯永遠是同一張圖。顏色只來自上面的色表
+function art(cs, seed) {
+  let h = hash(seed); const rnd = (a, b) => { h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9 >>> 0; return Math.round(a + (h >>> 8) % 1000 / 1000 * (b - a)); };
+  const spots = [[rnd(5, 35), rnd(5, 30)], [rnd(65, 98), rnd(5, 45)], [rnd(0, 35), rnd(65, 98)], [rnd(60, 95), rnd(65, 100)], [rnd(35, 65), rnd(35, 65)]];
+  return `background:${cs.slice(0, -1).map((c, i) => `radial-gradient(circle at ${spots[i][0]}% ${spots[i][1]}%,${c} 0%,transparent ${rnd(52, 74)}%)`).join(',')},${cs.at(-1)}`;
 }
+const cover = b => `<i class="cover" style="${art(colors(b), b.id)}"></i>`;
 function pourChart(b) {
   const a = (b.steps || []).filter(s => num(s.w) != null).map(s => [num(s.t) || 0, num(s.w)]).sort((x, y) => x[0] - y[0]); if (a.length < 2) return '';
   const X = Math.max(num(b.tbt) || 0, a.at(-1)[0], 1), Y = Math.max(...a.map(x => x[1]), 1), pts = (a[0][0] > 0 ? [[0, 0], ...a] : a).concat(X > a.at(-1)[0] ? [[X, a.at(-1)[1]]] : []);
@@ -69,15 +72,14 @@ function radar(b) {
   const pt = (i, r) => { const t = i / a.length * 2 * Math.PI - Math.PI / 2; return [rd(140 + Math.cos(t) * r), rd(112 + Math.sin(t) * r)]; }, poly = f => a.map((x, i) => pt(i, f(x)).join(',')).join(' ');
   return `<svg class="chart" style="max-width:320px" viewBox="0 0 280 226" aria-hidden="true">${[27, 54, 80].map(n => `<polygon points="${poly(() => n)}" fill="none" stroke="var(--line)"/>`).join('')}<polygon points="${poly(([k]) => b.sense[k] * 8)}" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${a.map(([, l], i) => { const [x, y] = pt(i, 97); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" fill="var(--ink)">${l}</text>`; }).join('')}</svg>`;
 }
-const bag = n => `<svg width="58" height="74" viewBox="0 0 58 74" aria-hidden="true"><path d="M9 4h40l-2 9 5 51c0 4-2 6-6 6H12c-4 0-6-2-6-6l5-51Z" fill="${RC[n.roast] || '#864f2a'}"/><path d="M9 4h40l-2 9H11Z" fill="#000" opacity=".2"/><circle cx="29" cy="20" r="2.5" fill="#fff" opacity=".6"/><rect x="14" y="30" width="30" height="28" rx="3" fill="#fffdf8"/><g transform="rotate(30 29 44)"><ellipse cx="29" cy="44" rx="6" ry="9" fill="var(--bean)"/><path d="M29 36c-4 5 4 10 0 16" fill="none" stroke="#fffdf8" stroke-width="1.8"/></g></svg>`;
-const ico = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ico = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = { log: ico('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2"/>'), beans: ico('<ellipse cx="12" cy="12" rx="6" ry="9" transform="rotate(35 12 12)"/><path d="M16.5 5C13 9 14 14 7.500 19"/>'), '+': ico('<path d="M12 5v14M5 12h14"/>'), stats: ico('<path d="M5 20v-6M12 20V5M19 20v-9"/>') };
 const dots = f => f?.length ? `<div class="tags">${f.map(x => `<span><i style="background:${fc(x)}"></i>${esc(x)}</span>`).join('')}</div>` : '';
 
 /* ---------- 表單元件 ---------- */
 const getP = (o, k) => k.split('.').reduce((x, y) => x?.[y], o);
 function setP(o, k, v) { const a = k.split('.'), l = a.pop(); a.reduce((x, y) => x[y] ??= {}, o)[l] = v; }
-const fld = (o, k, l, x = '', c = '') => `<label class="f ${c}"><span>${l}</span><input data-k="${k}" value="${esc(getP(o, k))}" autocomplete="off" ${x}></label>`;
+const fld = (o, k, l, x = '', c = '') => `<label class="f ${c}"><span>${l}</span><input data-k="${k}" value="${esc(getP(o, k))}" autocomplete="off" ${/placeholder/.test(x) ? '' : 'placeholder="—"'} ${x}></label>`;
 const nf = (o, k, l, x = '', c = '') => fld(o, k, l, 'inputmode="decimal" ' + x, c);
 const lf = (o, k, l, opts, c = '') => fld(o, k, l, `list="l-${k}"`, c) + `<datalist id="l-${k}">${opts.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
 const sel = (o, k, l, opts, c = '') => `<label class="f ${c}"><span>${l}</span><select data-k="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${(getP(o, k) ?? '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
@@ -90,13 +92,16 @@ const strs = v => [...new Set(v)].map(x => [x, x]);
 function brewCard(b) {
   const r = ratioOf(b), c = caf(b), q = cost(b);
   const s = b.type === 'shop' ? [b.shop, q != null && '$' + rd(q, 0)] : [b.method, b.dose && b.dose + 'g', r && '1:' + rd(r), b.grind && '刻度 ' + b.grind, b.temp && b.temp + '°C', b.tbt && mmss(b.tbt)];
-  return `<button class="card" data-go="brew" data-id="${esc(b.id)}"><div class="brew">${cup(b)}<div><div class="row between"><span class="name">${esc(title(b))}</span><span class="mute num">${esc(b.at.slice(11))}</span></div>
+  return `<button class="card" data-go="brew" data-id="${esc(b.id)}"><div class="brew">${cover(b)}<div><div class="row between"><span class="name">${esc(title(b))}</span><span class="mute num">${esc(b.at.slice(11))}</span></div>
   <div class="spec specs num">${[...s, c != null && `咖啡因約 ${c}mg`].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</div>${b.rating ? `<div style="color:var(--acc)" aria-label="${b.rating} 顆星">${'★'.repeat(b.rating)}</div>` : ''}</div></div></button>`;
 }
 function logPage() {
   const t = db.brews.filter(b => b.at.slice(0, 10) === day(new Date()));
   const mg = sum(t, caf), dt = new Date();
-  return `<header class="hero"><div><p>${dt.getMonth() + 1} 月 ${dt.getDate()} 日　週${'日一二三四五六'[dt.getDay()]}</p><h1>${t.length ? `今天喝了<br><b class="num">${t.length}</b> 杯咖啡` : '今天想喝<br>什麼咖啡？'}</h1><p class="num">咖啡因約 ${mg} mg</p></div>${server(mg)}</header>
+  const cs = t.length ? [...new Set(t.flatMap(b => colors(b).slice(0, 2)))].slice(0, 4).concat('#2a1510') : ['#e8a159', '#b4532a', '#6d3320', '#2a1510'];
+  const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = day(d), bs = db.brews.filter(b => b.at.startsWith(k)); return `<div class="${i === 6 ? 'now' : ''}"><span>${'日一二三四五六'[d.getDay()]}</span><i ${bs.length ? `style="${art(colors(bs[0]), bs[0].id)}"` : ''}>${bs.length > 1 ? bs.length : ''}</i></div>`; }).join('');
+  return `<header class="hero" style="${art(cs, day(dt))}"><div class="ht"><p>${dt.getMonth() + 1} 月 ${dt.getDate()} 日　星期${'日一二三四五六'[dt.getDay()]}</p><h1>${t.length ? '今天的咖啡' : '今天，<br>想喝什麼？'}</h1><div class="big num"><div><b>${t.length}</b><span>杯</span></div><div><b>${mg}</b><span>mg 咖啡因</span></div></div></div></header>
+  <div class="week num">${week}</div>
   ${draft?.kind === 'brew' ? `<button class="card on" data-a="resume">有一筆還沒存的紀錄，點此繼續</button>` : ''}
   <input id="q" type="search" placeholder="搜尋豆子、店家、心得" aria-label="搜尋" value="${esc(query)}"><div id="list">${listHtml()}</div>`;
 }
@@ -138,17 +143,17 @@ function brewPage() {
   const r = ratioOf(b), e = eyOf(b), c = caf(b), q = cost(b), u = (v, s) => v !== '' && v != null ? v + s : '', t = v => v ? mmss(v) : '';
   const dl = a => `<dl class="num">${a.filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
   const main = b.type === 'shop' ? [['店家', b.shop], ['杯量', b.size], ['冷熱', b.hot], ['豆子／產地', b.shopBean], ['加料', b.extra]] : [['豆子', beanName(b)], ['沖煮方式', b.method], ['濾紙／濾網', b.filter], ['磨豆機', b.grinder], ['研磨刻度', b.grind], ['粗細', b.coarse], ['顆粒度', u(b.micron, ' µm')], ['粉量', u(b.dose, ' g')], ['注水量', u(b.water, ' g')], ['粉水比', r && '1:' + rd(r, 2)], ['水溫', u(b.temp, ' °C')], ['用水', b.waterType], ['水質', u(b.ppm, ' ppm')], ['悶蒸水量', u(b.bloomW, ' g')], ['悶蒸時間', t(b.bloomT)], ['壓力', u(b.bar, ' bar')], ['冰塊', u(b.ice, ' g')], ['TBT', t(b.tbt)], ['第一滴', t(b.first)], ['滴濾完成', t(b.draw)], ['咖啡液重', u(b.yield, ' g')], ['TDS', u(b.tds, ' %')], ['萃取率', e && rd(e, 2) + ' %']];
-  return `<div class="row between"><button class="link" data-go="log">‹ 紀錄</button><button data-a="editBrew">編輯</button></div><header class="top">${cup(b, 148)}<h1>${esc(title(b))}</h1><p class="mute num">${esc(b.at.replace('T', ' '))}</p>${b.rating ? `<p class="rate" aria-label="${b.rating} 顆星">${'★'.repeat(b.rating)}<i>${'★'.repeat(5 - b.rating)}</i></p>` : ''}${dots(b.flavors)}</header>
-  ${b.type === 'home' && (b.dose || r || b.tbt) ? `<div class="quad num">${[['粉量', b.dose && b.dose + 'g'], ['粉水比', r && '1:' + rd(r)], ['水溫', b.temp && b.temp + '°'], ['TBT', t(b.tbt)]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v || '—')}</b></div>`).join('')}</div>` : ''}
+  return `<header class="hero brewhero" style="${art(colors(b), b.id)}"><div class="heads"><button data-go="log" aria-label="返回">${ico('<path d="M14.500 5l-7 7 7 7"/>')}</button><button data-a="editBrew">編輯</button></div><div class="ht"><p class="num">${esc(b.at.replace('T', '　'))}</p><h1>${esc(title(b))}</h1>${b.rating ? `<p class="rate" aria-label="${b.rating} 顆星">${'★'.repeat(b.rating)}<i>${'★'.repeat(5 - b.rating)}</i></p>` : ''}</div></header>${dots(b.flavors)}
+  ${b.type === 'home' && (b.dose || r || b.tbt) ? `<div class="quad num">${[['粉量', b.dose && esc(b.dose) + '<small>g</small>'], ['粉水比', r && '<small>1:</small>' + rd(r)], ['水溫', b.temp && esc(b.temp) + '<small>°C</small>'], ['TBT', t(b.tbt)]].map(([k, v]) => `<div><span>${k}</span><b>${v || '—'}</b></div>`).join('')}</div>` : ''}
   <div class="card">${dl([...main, ['價錢', q != null && (num(b.price) == null ? '約 ' : '') + '$' + rd(q)], ['咖啡因', c != null && (num(b.caffeine) == null ? '約 ' : '') + c + ' mg']])}</div>
   ${b.steps?.length ? `<div class="card"><h2>注水</h2>${pourChart(b)}${dl(b.steps.map(s => [mmss(s.t || 0), [u(s.w, ' g'), s.note].filter(Boolean).join('　') || '—']))}</div>` : ''}
   ${b.notes || Object.keys(b.sense || {}).length ? `<div class="card"><h2>心得</h2>${radar(b)}${dl(SENSE.map(([k, l]) => [l, b.sense?.[k] != null ? String(b.sense[k]) : '']))}${b.notes ? `<p style="white-space:pre-wrap;margin-top:10px">${esc(b.notes)}</p>` : ''}</div>` : ''}
   <button class="pri" style="width:100%;margin-bottom:10px" data-a="again">用同樣參數再記一杯</button><button class="bad" style="width:100%" data-a="delBrew">刪除這筆</button>`;
 }
 function beansPage() {
-  const card = n => { const l = left(n); return `<button class="card" data-a="editBean" data-v="${esc(n.id)}"><div class="brew">${bag(n)}<div><div class="name">${esc(n.name)}</div><div class="spec num">${esc([n.roaster, n.origin, n.process, n.roast, n.roastDate && `烘焙後 ${age(n.roastDate)} 天`].filter(Boolean).join('　'))}</div>${l != null ? `<div class="spec num">剩 ${rd(l)} / ${esc(n.weight)} g</div><div class="meter"><i style="width:${Math.max(0, Math.min(100, l / num(n.weight) * 100 || 0))}%"></i></div>` : ''}</div></div></button>`; };
+  const card = n => { const l = left(n), w = num(n.weight); return `<button class="bag" data-a="editBean" data-v="${esc(n.id)}" style="${art(beanColors(n), n.id)}"><span class="bt"><small>${esc([n.roaster, n.roast].filter(Boolean).join('　'))}</small><b>${esc(n.name)}</b><small class="num">${[n.process, n.roastDate && `第 ${age(n.roastDate)} 天`, l != null && `剩 ${rd(l)} g`].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' ')}</small>${l != null ? `<i class="meter"><i style="width:${Math.max(0, Math.min(100, l / w * 100 || 0))}%"></i></i>` : ''}</span></button>`; };
   const a = db.beans.filter(x => !x.done), z = db.beans.filter(x => x.done);
-  return `<div class="row between"><h1>豆子</h1><button class="pri" data-a="newBean">新增</button></div>${a.map(card).join('') || '<p class="mute empty">把豆子建檔後，會自動扣庫存、算養豆天數和每杯成本。</p>'}${z.length ? `<div class="day">已喝完</div>${z.map(card).join('')}` : ''}`;
+  return `<div class="row between"><h1>豆子</h1><button class="pri" data-a="newBean">新增</button></div>${a.length ? `<div class="shelf">${a.map(card).join('')}</div>` : '<p class="mute empty">把豆子建檔後，會自動扣庫存、算養豆天數和每杯成本。</p>'}${z.length ? `<div class="day">已喝完</div><div class="shelf old">${z.map(card).join('')}</div>` : ''}`;
 }
 function beanForm() {
   const n = draft.o;

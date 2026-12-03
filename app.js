@@ -241,7 +241,7 @@ function statsPage() {
 }
 const PAGES = { log: logPage, brew: brewPage, beans: beansPage, shops: shopsPage, shop: shopPage, stats: statsPage, form: () => draft?.kind === 'bean' ? beanForm() : draft ? brewForm() : logPage() };
 function render(top = true) {
-  const y = scrollY; $('#app').innerHTML = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join'].includes(view.p) ? 'none' : '';
+  const y = scrollY; $('#app').innerHTML = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join', 'wait'].includes(view.p) ? 'none' : '';
   $('#nav').innerHTML = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}" class="${view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') ? 'cur' : ''}">${ICON[p]}<span>${t}</span></button>`).join('');
   scrollTo(0, top ? 0 : y); clearInterval(tick);
   if (draft?.start && view.p === 'form') tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = mmss(elapsed()); }, 200);
@@ -256,7 +256,7 @@ function go(p, id) {
   const pop = (p === 'log' && old.p === 'brew') || (p === 'shops' && old.p === 'shop') || (p === 'beans' && old.p === 'shops') || (p === 'log' && old.p === 'cups') || (p === 'cups' && old.p === 'cup') || (p === 'cup' && old.p === 'score');
   const nav = pop ? 'pop' : p === 'form' ? 'up' : old.p === 'form' ? 'down' : ['log', 'beans', 'stats'].includes(p) ? 'tab' : 'push';
   if (p === 'shop' && old.id !== id) { shopQ = ''; shopAll = false; }
-  document.documentElement.dataset.nav = nav; view = { p, id }; let c;
+  document.documentElement.dataset.nav = nav; view = { p, id }; let c; watch();
   morph(() => {
     render(); if (pop) scrollTo(0, scrolls[p] || 0); else enter($('#app'));
     if (pop && old.p === 'brew') { c = [...document.querySelectorAll('[data-go=brew]')].find(e => e.dataset.id === old.id)?.querySelector('.cover'); if (c) c.style.viewTransitionName = 'hero'; }

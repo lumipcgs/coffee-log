@@ -19,7 +19,7 @@ function listHtml() {
   const dn = b => { const k = b.at.slice(0, 10), a = age(k); return a === 0 ? '今天' : a === 1 ? '昨天' : `${+k.slice(5, 7)}/${+k.slice(8)}`; };
   return all.slice(0, shown).map(b => {
     const id = esc(b.id), act = '<span class="act" aria-hidden="true">再喝一次</span>';
-    if (mode === 'label') return `<div class="lbw" data-sw="${id}">${act}<button class="lb" data-go="brew" data-id="${id}" style="${skin(b)}"><span class="t"><b>${esc(title(b))}</b><em class="num">${dn(b)}</em></span><span class="s"><span>${esc(subOf(b))}</span>${b.rating ? `<span class="num">${b.rating}/5</span>` : ''}</span></button></div>`;
+    if (mode === 'label') return `<div class="lbw" data-sw="${id}">${act}<button class="lb" data-go="brew" data-id="${id}" style="${skinS(b)}"><span class="t"><b>${esc(title(b))}</b><em class="num">${dn(b)}</em></span><span class="s"><span>${esc(subOf(b))}</span>${b.rating ? `<span class="num">${b.rating}/5</span>` : ''}</span></button></div>`;
     const k = b.at.slice(0, 10), h = k !== d ? `<div class="dy num">${dn(b)}</div>` : ''; d = k;
     return `${h}<div class="it" data-sw="${id}">${act}<div class="fr"><button class="rw" data-a="unfold" data-v="${id}" aria-expanded="false"><b>${esc(title(b))}</b><span class="num">${b.rating ? b.rating + '/5' : ''}</span><small>${esc(subOf(b))}</small></button><div class="more2"><div inert><div class="k4 num">${keyNums(b)}</div><div class="row"><button data-a="sheetAgain" data-v="${id}">再喝一次</button><button data-go="brew" data-id="${id}">看全部</button></div></div></div></div></div>`;
   }).join('') + (all.length > shown ? '<button class="older" data-a="older">更早的紀錄</button>' : '');

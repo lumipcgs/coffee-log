@@ -45,3 +45,5 @@ nav{background:var(--bg);border-top:1px solid var(--line);padding-left:10px}nav 
 .desk{margin-left:-22px;margin-right:-22px}.desk,.desk button,.desk input{font-family:"Helvetica Neue","PingFang TC",Arial,sans-serif}.desk button{border-radius:0;letter-spacing:0}.desk button:active{opacity:1}.desk b{font-weight:600}.desk .key{font-weight:700}.desk button.key:active{transform:translateY(7px)}.desk ::placeholder{color:#55564f}.steps input{color:#1c1d1a}.tape.print{animation:print 1.4s steps(18) both}
 .enter>*:not(.hero):not(.bar),.enter #list>*,.enter .shelf>*,.enter .shops>*{animation:settle .5s var(--spring) backwards;animation-delay:calc(var(--i,0)*28ms)}@keyframes settle{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.lb{background-image:var(--s),var(--rip)!important;background-size:100% 100%,auto!important;background-position:0 0!important}
+.lb:active{background-position:0 0!important}

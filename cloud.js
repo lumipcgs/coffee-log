@@ -105,7 +105,7 @@ function cleanPost(p) {
   for (const [k, n] of [['at', 16], ['title', 60], ['notes', 500], ['shop', 40], ['drink', 30], ['roaster', 40], ['roast', 10], ['method', 30], ['dose', 30], ['water', 30], ['temp', 30], ['grind', 30], ['grinder', 30]]) o[k] = text(d[k], n);
   o.likes = (p.likes || []).map(l => l.user_id); o.comments = (p.comments || []).sort((a, b) => a.created_at < b.created_at ? -1 : 1); o.who = p.author || { name: '朋友' }; return o;
 }
-const postArt = p => art([], p.title);
+const postArt = p => art([], p.title, p.id);
 const ago = s => { const m = (Date.now() - new Date(s)) / 60000; return !(m >= 1) ? '剛剛' : m < 60 ? `${Math.floor(m)} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : m < 10080 ? `${Math.floor(m / 1440)} 天前` : s.slice(0, 10); };
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200Z"/></svg>', TALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 11.500a8 8 0 0 1-11.600 7.100L4 20l1.400-4.500A8 8 0 1 1 20.500 11.500Z"/></svg>';
 const pkey = p => p.uid + '/' + p.id; let findPost = v => feed?.list.find(p => pkey(p) === v);

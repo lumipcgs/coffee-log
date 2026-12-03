@@ -84,7 +84,7 @@ function applyTheme() {
   $('meta[name=theme-color]').content = sysDark.matches && y ? '#0a0d2b' : sysDark.matches && t[0] === 'block' ? '#000000' : t[4];
 }
 applyTheme(); sysDark.addEventListener('change', () => { applyTheme(); render(false); });
-// 等高線：同一個名字永遠是同一座山
+// 等高線：同一杯永遠是同一座山
 const topos = {};
 function topo(seed, k) {
   const key = seed + k; if (topos[key]) return topos[key];
@@ -93,12 +93,39 @@ function topo(seed, k) {
   for (let i = 1; i <= 13; i++) { const r = i * 10.5; for (let j = 0; j < 48; j++) { const t = j / 48 * 6.283, w = r * (1 + hs.reduce((a, [n, m, p]) => a + m * Math.sin(n * t + p + i * .09), 0)); d += (j ? 'L' : 'M') + Math.round(200 + dx * i + Math.cos(t) * w) + ' ' + Math.round(200 + dy * i + Math.sin(t) * w); } d += 'Z'; }
   return topos[key] = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><path d="${d}" fill="none" stroke="${k}" stroke-opacity=".3" stroke-linejoin="round"/></svg>`)}')`;
 }
-function art(cs, seed) {
+// 標籤用的長條等高線：每杯地形不同，但上下緣的線位置都一樣，怎麼疊都接得起來
+const strips = {};
+function strip(seed, k) {
+  const key = seed + k; if (strips[key]) return strips[key];
+  let h = hash('s' + seed); const rnd = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9 >>> 0, (h >>> 8) % 1000 / 1000);
+  const W = 400, H = 100, NX = 80, NY = 20, sm = t => t * t * (3 - 2 * t), hills = [...Array(3 + Math.floor(rnd() * 2))].map((_, i) => [.46 + rnd() * .5, .2 + rnd() * .6, .07 + rnd() * .11, .22 + rnd() * .2, (i === 1 ? -1 : 1) * (.2 + rnd() * .34)]), tilt = (rnd() - .5) * .34;
+  const f = (x, y) => { const b = sm(Math.max(0, Math.min(1, (x - .34) / .72))) * .9, e = Math.sin(Math.PI * y) ** 2, r = sm(Math.max(0, Math.min(1, (x - .3) / .25))); return b + e * r * (tilt * Math.sin(y * 6.283) + hills.reduce((a, [cx, cy, sx, sy, m]) => a + m * Math.exp(-(((x - cx) / sx) ** 2) - ((y - cy) / sy) ** 2), 0)); };
+  const g = [...Array(NY + 1)].map((_, j) => [...Array(NX + 1)].map((_, i) => f(i / NX, j / NY))), next = new Map(), put = (a, b) => { (next.get(a) || next.set(a, []).get(a)).push(b); }; let d = '';
+  for (let lv = .06; lv < 1.5; lv += .075) {
+    next.clear();
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const c = [g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]], q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], p = [];
+      for (let n = 0; n < 4; n++) { const a = c[n], b = c[(n + 1) % 4]; if ((a > lv) === (b > lv)) continue; const t = (lv - a) / (b - a), [x0, y0] = q[n], [x1, y1] = q[(n + 1) % 4]; p.push(((x0 + (x1 - x0) * t) * W / NX).toFixed(1) + ' ' + ((y0 + (y1 - y0) * t) * H / NY).toFixed(1)); }
+      for (let n = 0; n + 1 < p.length; n += 2) if (p[n] !== p[n + 1]) { put(p[n], p[n + 1]); put(p[n + 1], p[n]); }
+    }
+    const walk = s => {
+      const P = [s]; let a = s; for (;;) { const b = next.get(a)?.pop(); if (!b) break; const m = next.get(b), z = m.indexOf(a); if (z >= 0) m.splice(z, 1); P.push(b); a = b; }
+      const mid = (p, q) => { const [x, y] = p.split(' '), [u, v] = q.split(' '); return ((+x + +u) / 2).toFixed(1) + ' ' + ((+y + +v) / 2).toFixed(1); }, n = P.length - 1;
+      if (n > 2 && P[0] === P[n]) { d += 'M' + mid(P[0], P[1]); for (let i = 1; i <= n; i++) d += 'Q' + P[i] + ' ' + mid(P[i], P[i % n + 1]); } // 山頂：繞一圈
+      else { d += 'M' + P[0]; for (let i = 1; i < n; i++) d += 'Q' + P[i] + ' ' + mid(P[i], P[i + 1]); d += 'L' + P[n]; }
+    };
+    for (const [s, l] of next) if (l.length === 1) walk(s);
+    for (const [s, l] of next) while (l.length) walk(s);
+  }
+  return strips[key] = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${k}" stroke-opacity=".3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`)}')`;
+}
+function art(cs, seed, id = seed) {
   const i = cs.length ? -1 : db.beans.findIndex(n => n.name === seed);
   const [l, k] = cs.length === 1 ? LAB[cs[0]] : LAB[(i >= 0 ? db.beans.length - 1 - i : DRINKS.includes(seed) ? 5 + hash(seed) % 3 : hash(seed)) % LAB.length];
-  return `background:${l};color:${k};--l:${l};--k:${k};--t:${topo(seed, k)}`;
+  return `background:${l};color:${k};--l:${l};--k:${k};--t:${topo(id || seed, k)}`;
 }
-const skin = b => art([], title(b));
+const skin = b => art([], title(b), b.id);
+const skinS = b => { const s = skin(b); return themeNow()[7] !== 'shell' ? s : s + `;--s:${strip(b.id, s.match(/;color:(.+?);/)[1])}`; };
 const cover = b => `<i class="cover" style="${skin(b)}"></i>`;
 function pourChart(b) {
   const a = (b.steps || []).filter(s => num(s.w) != null).map(s => [num(s.t) || 0, num(s.w)]).sort((x, y) => x[0] - y[0]); if (a.length < 2) return '';

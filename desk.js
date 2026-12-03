@@ -8,8 +8,8 @@ const keyNums = b => (b.type === 'shop' ? [['杯量', b.size], ['價錢', cost(b
 /* ---------- 紀錄 ---------- */
 function logPage() {
   const t = db.brews.filter(b => b.at.startsWith(day(new Date())));
-  return `<div class="top"><div><h1 class="num">${p2(new Date().getMonth() + 1)}<i>.</i>${p2(new Date().getDate())}</h1><p class="num">今天 <span data-n="${t.length}">${t.length}</span> 杯</p>${hereLine()}</div>${globalThis.homeFace?.() || ''}</div>
-  <div class="go2"><button data-go="cups">團體杯測</button><button data-go="shops">逛烘豆商</button><button data-a="drawOpen">抽豆子</button><button data-a="looks">外觀</button></div>
+  return `<div class="top"><div><h1 class="num">${p2(new Date().getMonth() + 1)}<i>.</i>${p2(new Date().getDate())}</h1><p class="num">今天 <span data-n="${t.length}">${t.length}</span> 杯</p>${hereLine()}</div><div class="tr">${setBtn()}${globalThis.homeFace?.() || ''}</div></div>
+  <div class="go2"><button data-go="cups">團體杯測</button><button data-go="shops">逛烘豆商</button><button data-a="drawOpen">抽豆子</button><button data-a="looks">外觀</button></div>${clubBlock()}
   ${draft?.kind === 'brew' ? '<button class="resume" data-a="resume">有一筆還沒存的紀錄，繼續</button>' : ''}
   <div class="find2"><input id="q" type="search" placeholder="搜尋豆子、店家、心得" aria-label="搜尋" value="${esc(query)}"><div class="sw2" role="group" aria-label="顯示方式">${[['label', '標籤'], ['rows', '清單']].map(([v, n]) => `<button data-a="mode" data-v="${v}" class="${mode === v ? 'on' : ''}" aria-pressed="${mode === v}">${n}</button>`).join('')}</div></div><div id="list" class="${mode}">${listHtml()}</div>`;
 };

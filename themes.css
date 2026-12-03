@@ -37,3 +37,4 @@ html[data-theme=lab]{--bg:#fafafa;--pan:#fff;--card:#fff;--ink:#0b0b0b;--on:#faf
 [data-theme] .desk :is(.key,.tabs3 button,.key2 button){border-radius:0!important;border:2px solid #1c1d1a}[data-theme] .desk :is(.tabs3 button:not(.on),.key2 button){background:none;box-shadow:none}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 [data-theme] .cupb{border-radius:50%!important}[data-theme=print] :is(.browse,.seg button,.tabs button){border-radius:0!important}[data-theme=print] .seg{border-radius:30px;overflow:hidden}[data-theme=machine] #main .num{line-height:1.2}
+[data-theme=dark] .club .clogo,[data-theme=dark] .chead .clogo{filter:none}[data-theme=dark] .club{background:#ff9c86}[data-theme=dark] .clogo{mix-blend-mode:multiply}[data-theme=dark] .chead .clogo{mix-blend-mode:normal;filter:sepia(1) hue-rotate(-38deg) saturate(3) brightness(.75)}

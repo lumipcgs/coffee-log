@@ -87,3 +87,7 @@ button.pd,button.pd:not(:disabled){flex:none;width:92px;background:#c8102e!impor
 .bye{margin:22px 0 0;font-size:17px;font-weight:600;display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}.bye button,.bye button:active{border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0;min-height:44px;color:#c8102e!important;font-weight:800;text-decoration:underline;text-underline-offset:4px}html:is([data-theme=graphite],[data-theme=pine],[data-theme=night],[data-theme=blue],[data-theme=dark],[data-theme=term],[data-theme=rain],[data-theme=desert]) .bye button{color:#ff8a8a!important}
 .splash{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none}.splash i{position:absolute;border-radius:50%}.vnum{padding:14px 0;-webkit-user-select:none;user-select:none;touch-action:manipulation}.top h1{touch-action:manipulation}
 html[lang=en] .look[aria-checked=true] b:after{content:"  In use"}
+html[lang=ja] .look[aria-checked=true] b:after{content:"　使用中"}html[lang=hi] .look[aria-checked=true] b:after{content:"  चालू"}
+html[lang=ja][data-theme]{--font:"Barlow","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}html[lang=ja]:is([data-theme=news],[data-theme=glaze],[data-theme=mag]){--font:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+html[lang=hi] body{letter-spacing:0}.lgs{flex-wrap:wrap;justify-content:flex-end}
+html[lang=hi] button.pd:not(.big){font-size:16px!important;letter-spacing:0}

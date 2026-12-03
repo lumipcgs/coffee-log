@@ -56,7 +56,7 @@ function cup(b, size = 60) {
 }
 function server(v) {
   const p = Math.min(1, v / 400), y = 112 - 76 * p;
-  return `<svg width="112" height="124" viewBox="0 0 112 124" role="img" aria-label="今日咖啡因約 ${v} 毫克"><defs><clipPath id="gl"><path d="M28 20h48l-3 18 17 58c3 11-3 18-13 18H27c-10 0-16-7-13-18l17-58Z"/></clipPath></defs><g clip-path="url(#gl)"><rect width="112" height="124" fill="#fff" opacity=".13"/><path d="M0 ${y}q14-6 28 0t28 0 28 0 28 0V124H0Z" fill="#d9904a"/><path d="M0 ${y + 6}q14 6 28 0t28 0 28 0 28 0V124H0Z" fill="#9c5526"/></g><path d="M28 20h48l-3 18 17 58c3 11-3 18-13 18H27c-10 0-16-7-13-18l17-58Z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M79 52c22-4 30 12 19 32" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M31 38h42" stroke="#fff" stroke-width="3" opacity=".7"/></svg>`;
+  return `<svg width="112" height="124" viewBox="0 0 112 124" role="img" aria-label="今日咖啡因約 ${v} 毫克"><defs><clipPath id="gl"><path d="M28 20h48l-3 18 17 58c3 11-3 18-13 18H27c-10 0-16-7-13-18l17-58Z"/></clipPath></defs><g clip-path="url(#gl)"><rect width="112" height="124" fill="#fff" opacity=".13"/>${v ? `<path d="M0 ${y}q14-6 28 0t28 0 28 0 28 0V124H0Z" fill="#d9904a"/><path d="M0 ${y + 6}q14 6 28 0t28 0 28 0 28 0V124H0Z" fill="#9c5526"/>` : ''}</g><path d="M28 20h48l-3 18 17 58c3 11-3 18-13 18H27c-10 0-16-7-13-18l17-58Z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M79 52c22-4 30 12 19 32" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M31 38h42" stroke="#fff" stroke-width="3" opacity=".7"/></svg>`;
 }
 function pourChart(b) {
   const a = (b.steps || []).filter(s => num(s.w) != null).map(s => [num(s.t) || 0, num(s.w)]).sort((x, y) => x[0] - y[0]); if (a.length < 2) return '';
@@ -117,7 +117,7 @@ function brewForm() {
   return `<div class="row between bar"><button class="link" data-a="cancel">取消</button><button class="pri" data-a="saveBrew">儲存</button></div><h1>${draft.edit ? '編輯紀錄' : '記一杯'}</h1>
   <div class="seg"><button data-a="type" data-v="home" class="${home ? 'on' : ''}">自己沖</button><button data-a="type" data-v="shop" class="${home ? '' : 'on'}">外面喝</button></div>
   ${home ? `<div class="card grid"><h2 class="full" style="margin:0">豆子與器具</h2>
-  ${sel(b, 'beanId', '豆子', opts, 'full')}${lf(b, 'method', '沖煮方式', [...new Set([...past('method'), ...METHODS])])}${lf(b, 'filter', '濾紙／濾網', past('filter'))}
+  ${sel(b, 'beanId', '豆子', opts, 'full')}<div class="chips scroll full">${[...new Set([...past('method'), ...METHODS])].map(x => `<button data-a="method" data-v="${esc(x)}" class="${b.method === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>${lf(b, 'method', '沖煮方式', [...new Set([...past('method'), ...METHODS])])}${lf(b, 'filter', '濾紙／濾網', past('filter'))}
   ${lf(b, 'grinder', '磨豆機', past('grinder'))}${fld(b, 'grind', '研磨刻度')}${sel(b, 'coarse', '粗細', [['', '未選擇'], ...strs(['極細', '細', '中細', '中', '中粗', '粗', '極粗'])])}${nf(b, 'micron', '顆粒度 µm')}</div>
   <div class="card grid"><h2 class="full" style="margin:0">配方</h2>${nf(b, 'dose', '粉量 g')}${nf(b, 'water', '注水量 g')}
   <label class="f"><span>粉水比 1 :</span><input id="ratio" inputmode="decimal" value="${ratioOf(b) ? rd(ratioOf(b), 2) : ''}"></label>${nf(b, 'temp', '水溫 °C')}
@@ -163,7 +163,7 @@ function statsPage() {
   const top = (f, t) => { const c = {}; db.brews.forEach(b => { const k = f(b); if (k) c[k] = (c[k] || 0) + 1; }); const a = Object.entries(c).sort((x, y) => y[1] - x[1]).slice(0, 5); return a.length ? `<div class="card"><h2>${t}</h2>${a.map(([k, n]) => `<div class="row between"><span>${esc(k)}</span><span class="num">${n} 杯</span></div><div class="hb" style="width:${n / a[0][1] * 100}%"></div>`).join('')}</div>` : ''; };
   const k = (l, v) => `<div><div class="mute">${l}</div><div class="kpi num">${v}</div></div>`;
   return `<h1>統計</h1><div class="card grid">${k('本月杯數', m.length)}${k('本月花費', '$' + rd(sum(m, cost), 0))}${k('平均評分', rated.length ? rd(sum(rated, b => b.rating) / rated.length) : '—')}${k('近 14 日咖啡因／日', Math.round(sum(cs, x => x) / 14) + ' mg')}</div>
-  <div class="card"><h2>近 14 日咖啡因</h2><div class="bars" role="img" aria-label="近 14 日每日咖啡因，最高 ${mx === 1 ? 0 : mx} mg">${cs.map((c, i) => `<div class="${i === 13 ? 'today' : ''}" style="height:${c / mx * 100}%"></div>`).join('')}</div><div class="row between mute num"><span>${ds[0].slice(5)}</span><span>最高 ${Math.max(...cs)} mg</span><span>今天</span></div></div>
+  <div class="card"><h2>近 14 日咖啡因</h2><div class="bars" role="img" aria-label="近 14 日每日咖啡因，最高 ${mx === 1 ? 0 : mx} mg">${cs.map((c, i) => `<div class="${i === 13 ? 'today' : ''}${c ? '' : ' zero'}" style="height:${c / mx * 100}%"></div>`).join('')}</div><div class="row between mute num"><span>${ds[0].slice(5)}</span><span>最高 ${Math.max(...cs)} mg</span><span>今天</span></div></div>
   ${top(b => b.type === 'home' && beanName(b), '最常喝的豆子')}${top(b => b.type === 'home' && b.method, '沖煮方式')}${top(b => b.type === 'shop' && b.shop, '最常去的店')}
   <div class="card"><h2>備份</h2><p class="mute">紀錄只存在這支手機裡。刪除 app 或換手機前，請先匯出備份。</p><div class="row wrap"><button data-a="export">匯出備份</button><button data-a="csv">匯出 CSV</button><button data-a="import">匯入備份</button></div><input id="file" type="file" accept=".json,application/json" hidden></div>`;
 }
@@ -187,6 +187,7 @@ const A = {
   cancel() { const p = draft.kind === 'bean' ? 'beans' : 'log'; if (confirm('不儲存就離開嗎？')) done(p); },
   type(v) { draft.o.type = v; saveDraft(); render(false); },
   drink(v) { draft.o.drink = v; saveDraft(); render(false); },
+  method(v) { draft.o.method = v; saveDraft(); const l = $('.chips.scroll').scrollLeft; render(false); $('.chips.scroll').scrollLeft = l; },
   rate(v) { draft.o.rating = draft.o.rating === +v ? 0 : +v; saveDraft(); render(false); },
   flavor(v) { const f = draft.o.flavors, i = f.indexOf(v); i < 0 ? f.push(v) : f.splice(i, 1); saveDraft(); render(false); },
   addFlavor() { const v = prompt('風味名稱')?.trim(); if (v && !draft.o.flavors.includes(v)) A.flavor(v); },

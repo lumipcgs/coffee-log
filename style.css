@@ -63,3 +63,6 @@ nav button{border-radius:26px;min-height:54px;padding:4px;display:flex;flex-dire
 main{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}#toast{bottom:calc(env(safe-area-inset-bottom) + 96px);border-radius:20px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .specs{display:flex;flex-wrap:wrap;gap:0 12px}.specs span{min-width:0;overflow-wrap:anywhere}
+.bars .zero{background:var(--line);opacity:1}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px}.chips.scroll::-webkit-scrollbar{display:none}.chips.scroll button{flex:none}
+select{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(-45deg,transparent 50%,var(--mute) 50%);background-size:6px 6px;background-position:right 19px center,right 13px center;background-repeat:no-repeat}

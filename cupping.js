@@ -1,7 +1,6 @@
 'use strict';
 /* 團體杯測。沒有伺服器：邀請內容放在網址 # 後面，評分用文字碼交回。 */
-const CA = [['aroma', '乾濕香'], ['flavor', '風味'], ['after', '餘韻'], ['acid', '酸質'], ['body', '醇厚度'], ['bal', '平衡'], ['all', '整體']];
-const CF = [['uni', '一致性'], ['clean', '乾淨度'], ['sweet', '甜味']];
+const CA = [['aroma', '香氣'], ['acid', '酸質'], ['sweet', '甜感'], ['body', '口感'], ['after', '餘韻']];
 const GKEY = 'coffeelog.guest', L = i => String.fromCharCode(65 + i);
 let guests = read(GKEY, {}), cupDraft = null, scoreAt = 0;
 const cups = () => db.cups ??= [];
@@ -10,13 +9,17 @@ const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const clamp = (v, a, b, q) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v / q) * q)) : null;
 const enc = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; for (const x of b) t += String.fromCharCode(x); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const dec = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-// 10 項滿分 100：七項 6–10 分，三項各 10 分起扣
-const cupDone = x => !!x && CA.every(([k]) => typeof x[k] === 'number');
-const cupTotal = x => cupDone(x) ? CA.reduce((t, [k]) => t + x[k], 0) + CF.reduce((t, [k]) => t + (x[k] ?? 10), 0) : null;
+// 一個「喜歡程度」0–10 決定名次；五項感受 1–5 只做描述、可不填
+const cupDone = x => !!x && typeof x.sc === 'number';
+const cupTotal = x => cupDone(x) ? x.sc : null;
 function cleanScore(x) {
   const o = {}; if (!x || typeof x !== 'object') x = {};
-  for (const [k] of CA) { const v = clamp(x[k], 6, 10, .25); if (v != null) o[k] = v; }
-  for (const [k] of CF) { const v = clamp(x[k], 0, 10, 2); if (v != null) o[k] = v; }
+  if (x.sc == null && typeof x.flavor === 'number') { // 舊版（100 分制）換算，感受項目不沿用
+    const k = ['aroma', 'flavor', 'after', 'acid', 'body', 'bal', 'all'], q = ['uni', 'clean', 'sweet'];
+    x = { sc: k.every(i => typeof x[i] === 'number') ? (k.reduce((t, i) => t + x[i], 0) + q.reduce((t, i) => t + (x[i] ?? 10), 0)) / 10 : null, fl: x.fl, n: x.n };
+  }
+  const sc = clamp(x.sc, 0, 10, .5); if (sc != null) o.sc = sc;
+  for (const [k] of CA) { const v = clamp(x[k], 1, 5, 1); if (v != null) o[k] = v; }
   o.fl = (Array.isArray(x.fl) ? x.fl : []).filter(f => typeof f === 'string').slice(0, 12).map(f => f.slice(0, 20)); o.n = str(x.n, 400); return o;
 }
 const cleanTaster = (t, n) => ({ id: str(t.id, 24) || uid(), name: str(t.name, 20) || '匿名', ...(Number.isFinite(t.ts) ? { ts: t.ts } : {}), s: Array.from({ length: n }, (_, i) => cleanScore(t.s?.[i])) });
@@ -79,32 +82,31 @@ function cupPage() {
   <button class="bad" style="width:100%;margin-top:8px" data-a="cupDel">刪除這場杯測</button>`;
 }
 function stats(c) {
-  return c.samples.map((_, i) => { const xs = c.tasters.map(t => [t, t.s[i]]).filter(x => cupDone(x[1])), v = xs.map(x => cupTotal(x[1])), avg = v.length ? sum(v, x => x) / v.length : null, fl = {}; c.tasters.forEach(t => t.s[i]?.fl?.forEach(f => fl[f] = (fl[f] || 0) + 1)); return { i, xs, v, avg, spread: v.length > 1 ? Math.max(...v) - Math.min(...v) : null, fl: Object.entries(fl).sort((a, b) => b[1] - a[1]), attr: CA.map(([k]) => xs.length ? sum(xs, x => x[1][k]) / xs.length : null) }; }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+  return c.samples.map((_, i) => { const xs = c.tasters.map(t => [t, t.s[i]]).filter(x => cupDone(x[1])), v = xs.map(x => cupTotal(x[1])), avg = v.length ? sum(v, x => x) / v.length : null, fl = {}; c.tasters.forEach(t => t.s[i]?.fl?.forEach(f => fl[f] = (fl[f] || 0) + 1)); return { i, xs, v, avg, spread: v.length > 1 ? Math.max(...v) - Math.min(...v) : null, fl: Object.entries(fl).sort((a, b) => b[1] - a[1]), attr: CA.map(([k]) => { const y = xs.filter(x => x[1][k]); return y.length ? sum(y, x => x[1][k]) / y.length : null; }) }; }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
 }
 function cupRadar(a) {
   const N = a.length, pt = (i, r) => { const t = i / N * 2 * Math.PI - Math.PI / 2; return [rd(140 + Math.cos(t) * r), rd(112 + Math.sin(t) * r)]; }, poly = f => a.map((x, i) => pt(i, f(x)).join(',')).join(' ');
-  return `<svg class="chart" style="max-width:320px" viewBox="0 0 280 226" aria-hidden="true">${[27, 54, 80].map(n => `<polygon points="${poly(() => n)}" fill="none" stroke="var(--line)"/>`).join('')}<polygon class="bloom" points="${poly(x => Math.max(4, (x - 6) / 4 * 80))}" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${a.map((x, i) => { const [X, Y] = pt(i, 98); return `<text x="${X}" y="${Y + 4}" text-anchor="middle" font-size="12" fill="var(--ink)">${CA[i][1]}</text>`; }).join('')}</svg>`;
+  return `<svg class="chart" style="max-width:320px" viewBox="0 0 280 226" aria-hidden="true">${[27, 54, 80].map(n => `<polygon points="${poly(() => n)}" fill="none" stroke="var(--line)"/>`).join('')}<polygon class="bloom" points="${poly(x => Math.max(6, (x || 0) / 5 * 80))}" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${a.map((x, i) => { const [X, Y] = pt(i, 98); return `<text x="${X}" y="${Y + 4}" text-anchor="middle" font-size="12" fill="var(--ink)">${CA[i][1]}</text>`; }).join('')}</svg>`;
 }
 function results(c) {
-  const st = stats(c), ok = st.filter(x => x.avg != null); if (!ok.length) return '<div class="card"><h2>結果</h2><p class="mute">還沒有完整評完的樣品。七個項目都評分才會列入。</p></div>';
-  const lo = Math.min(...ok.map(x => x.avg)) - 3, hi = Math.max(...ok.map(x => x.avg));
-  return `<div class="card"><h2>名次</h2>${st.map(x => `<div class="rank"><div class="row between"><span><b class="lt">${L(x.i)}</b> ${esc(sampleName(c, x.i))}</span><b class="num sc">${x.avg == null ? '—' : x.avg.toFixed(2)}</b></div>${x.avg == null ? '' : `<div class="hb" style="width:${Math.max(6, (x.avg - lo) / (hi - lo || 1) * 100)}%"></div>`}</div>`).join('')}<button style="width:100%" data-a="cupShare">分享結果</button></div>
-  ${ok.map(x => `<details class="card"><summary><b>${L(x.i)}　${esc(sampleName(c, x.i))}</b></summary>${cupRadar(x.attr)}<dl class="num">${x.xs.map(([t, s]) => `<dt>${esc(t.name)}</dt><dd>${cupTotal(s).toFixed(2)}</dd>`).join('')}${x.spread != null ? `<dt>最高與最低差</dt><dd>${x.spread.toFixed(2)}</dd>` : ''}</dl>${x.fl.length ? `<div class="tags" style="padding:8px 0 12px">${x.fl.map(([f, n]) => `<span><i style="background:${fc(f)}"></i>${esc(f)}${n > 1 ? ` ×${n}` : ''}</span>`).join('')}</div>` : ''}${x.xs.filter(y => y[1].n).map(([t, s]) => `<p><b>${esc(t.name)}</b>　${esc(s.n)}</p>`).join('')}</details>`).join('')}`;
+  const st = stats(c), ok = st.filter(x => x.avg != null); if (!ok.length) return '<div class="card"><h2>結果</h2><p class="mute">還沒有完整評完的樣品。給了喜歡程度才會列入。</p></div>';
+  const lo = 0, hi = 10;
+  return `<div class="card"><h2>名次</h2>${st.map(x => `<div class="rank"><div class="row between"><span><b class="lt">${L(x.i)}</b> ${esc(sampleName(c, x.i))}</span><b class="num sc">${x.avg == null ? '—' : x.avg.toFixed(1)}</b></div>${x.avg == null ? '' : `<div class="hb" style="width:${Math.max(6, (x.avg - lo) / (hi - lo || 1) * 100)}%"></div>`}</div>`).join('')}<button style="width:100%" data-a="cupShare">分享結果</button></div>
+  ${ok.map(x => `<details class="card"><summary><b>${L(x.i)}　${esc(sampleName(c, x.i))}</b></summary>${x.attr.filter(v => v != null).length > 2 ? cupRadar(x.attr) : ''}<dl class="num">${x.xs.map(([t, s]) => `<dt>${esc(t.name)}</dt><dd>${cupTotal(s).toFixed(1)}</dd>`).join('')}${x.spread != null ? `<dt>最高與最低差</dt><dd>${x.spread.toFixed(1)}</dd>` : ''}</dl>${x.fl.length ? `<div class="tags" style="padding:8px 0 12px">${x.fl.map(([f, n]) => `<span><i style="background:${fc(f)}"></i>${esc(f)}${n > 1 ? ` ×${n}` : ''}</span>`).join('')}</div>` : ''}${x.xs.filter(y => y[1].n).map(([t, s]) => `<p><b>${esc(t.name)}</b>　${esc(s.n)}</p>`).join('')}</details>`).join('')}`;
 }
 // 目前在評分的對象：主辦手機上的人，或受邀的訪客
 function scoring() {
   if (view.p === 'join') { const g = guests[view.id]; return g && { g, n: g.n, t: g.t, name: i => g.names?.[i] || `樣品 ${L(i)}`, save: () => { g.ts = Date.now(); put(GKEY, guests); } }; }
   const [cid, tid] = (view.id || '').split('/'), c = cupOf(cid), t = c?.tasters.find(x => x.id === tid); return t && { c, n: c.samples.length, t, name: i => sampleName(c, i), save };
 }
-const scoreText = x => { const t = cupTotal(x); return t != null ? t.toFixed(2) : `還有 ${CA.filter(([k]) => typeof x[k] !== 'number').length} 項`; };
+const scoreText = x => cupDone(x) ? x.sc.toFixed(1) : '—';
 function scorePage() {
   const z = scoring(); if (!z) return cupsPage(); const i = scoreAt = Math.min(scoreAt, z.n - 1), x = z.t.s[i];
   const guest = view.p === 'join', last = i === z.n - 1;
-  return `<div class="row between bar">${guest ? `<b>${esc(z.g.title)}</b>` : `<button class="link" data-go="cup" data-id="${esc(z.c.id)}">‹ 返回</button>`}<b class="num sc" id="ctot">${scoreText(x)}</b></div>
+  return `<div class="row between bar">${guest ? `<b>${esc(z.g.title)}</b>` : `<button class="link" data-go="cup" data-id="${esc(z.c.id)}">‹ 返回</button>`}<span class="mute">${esc(z.t.name)}</span></div>
   <div class="chips scroll tabs">${Array.from({ length: z.n }, (_, j) => `<button data-a="cupTab" data-v="${j}" class="${j === i ? 'on' : ''}">${cupDone(z.t.s[j]) ? '✓ ' : ''}${L(j)}</button>`).join('')}</div>
-  <h1>${esc(z.name(i))}</h1><p class="mute">${esc(z.t.name)}</p>
-  <div class="card">${CA.map(([k, l]) => `<label class="f"><span>${l} <b class="num" id="c-${k}">${x[k]?.toFixed(2) ?? '未評'}</b></span><input type="range" min="6" max="10" step="0.25" data-ca="${k}" value="${x[k] ?? 8}"></label>`).join('')}</div>
-  <div class="card"><p class="mute">以下滿分 10，每一杯有問題扣 2 分。</p>${CF.map(([k, l]) => `<label class="f"><span>${l} <b class="num" id="c-${k}">${x[k] ?? 10}</b></span><input type="range" min="0" max="10" step="2" data-ca="${k}" value="${x[k] ?? 10}"></label>`).join('')}</div>
+  <div class="dial" style="${art([...x.fl.slice(0, 4).map(fc), '#e08a45', '#a94f2a', '#3a1a12'].slice(0, 5), (view.id || '') + i)}"><div><h1>${esc(z.name(i))}</h1><b class="num" id="ctot">${scoreText(x)}</b><span>喜歡程度</span><input type="range" min="0" max="10" step="0.5" data-ca="sc" value="${x.sc ?? 5}" aria-label="喜歡程度"></div></div>
+  <div class="card"><h2>喝起來</h2><p class="mute">選填，點圓點表示強弱。</p>${CA.map(([k, l]) => `<div class="feel" role="group" aria-label="${l}"><span>${l}</span><div>${[1, 2, 3, 4, 5].map(v => `<button data-a="cupFeel" data-v="${k}:${v}" class="${x[k] >= v ? 'on' : ''}" aria-label="${l} ${v}"><i></i></button>`).join('')}</div></div>`).join('')}</div>
   <div class="card"><h2>風味</h2><div class="chips">${[...new Set([...FLAVORS, ...x.fl])].map(f => `<button data-a="cupFl" data-v="${esc(f)}" class="${x.fl.includes(f) ? 'on' : ''}" style="--fc:${fc(f)}"><i></i>${esc(f)}</button>`).join('')}</div><label class="f"><span>筆記</span><textarea data-cn maxlength="400" placeholder="喝到什麼？">${esc(x.n)}</textarea></label></div>
   <button class="pri" style="width:100%" data-a="${last ? (guest ? 'cupSend' : 'cupBack') : 'cupNext'}">${last ? (guest ? '交出評分' : '完成') : `下一支 ${L(i + 1)}`}</button>`;
 }
@@ -145,13 +147,14 @@ Object.assign(A, {
   cupTab(v) { scoreAt = +v; document.documentElement.dataset.nav = 'push'; morph(() => { render(); }); },
   cupNext() { if (view.p === 'join') sendScore(guests[view.id]); A.cupTab(scoreAt + 1); },
   cupBack() { const z = scoring(), m = z.n - doneCount(z.t); go('cup', z.c.id); toast(m ? `還有 ${m} 支沒評完` : '評分完成'); },
+  cupFeel(v) { const z = scoring(), [k, n] = v.split(':'), x = z.t.s[scoreAt]; if (x[k] === +n) delete x[k]; else x[k] = +n; z.save(); render(false); },
   cupFl(v) { const z = scoring(), f = z.t.s[scoreAt].fl, i = f.indexOf(v); i < 0 ? f.push(v) : f.splice(i, 1); z.save(); render(false); },
   cupInvite() { const c = cupOf(view.id); if (!okKey(c.key)) { c.key = newKey(); save(); watch(); render(false); } const u = inviteUrl(c); sheetBox(`<h1>邀請評分</h1><p class="mute">用手機相機掃描，或分享連結。</p>${qrSvg(u) || '<p>內容太長，請改用分享連結。</p>'}<button class="pri" style="width:100%;margin-top:16px" data-a="cupLink">分享連結</button>`); },
   cupLink() { return shareText(inviteUrl(cupOf(view.id))); },
   cupPaste() { sheetBox('<h1>貼上評分碼</h1><p class="mute">可以一次貼好幾個人的，整段訊息貼上也可以。</p><textarea id="codes" placeholder="CUP1.…" aria-label="評分碼"></textarea><button class="pri" style="width:100%;margin-top:14px" data-a="cupTake">加入評分</button>'); },
   cupTake() { const c = cupOf(view.id), q = takeCodes($('#codes').value, c); if (!q.n) return toast(q.other ? '這是別場杯測的評分碼' : '找不到有效的評分碼'); save(); closeSheet(); render(false); toast(`已加入 ${q.n} 人${q.other + q.bad ? `，${q.other + q.bad} 筆無法加入` : ''}`); },
   cupOpen() { const c = cupOf(view.id), m = c.tasters.filter(t => doneCount(t) < c.samples.length).length; if (!confirm(m ? `還有 ${m} 人沒評完，仍要公布嗎？` : '公布結果？')) return; c.open = true; save(); sendResults(c); document.documentElement.dataset.nav = 'tab'; morph(() => { render(false); enter($('#app')); }); },
-  cupShare() { const c = cupOf(view.id); return shareText(`${c.title}　${c.at.slice(0, 10)}\n` + stats(c).filter(x => x.avg != null).map((x, i) => `${i + 1}. ${L(x.i)} ${sampleName(c, x.i)}　${x.avg.toFixed(2)}${x.fl.length ? '　' + x.fl.slice(0, 3).map(f => f[0]).join('、') : ''}`).join('\n')); },
+  cupShare() { const c = cupOf(view.id); return shareText(`${c.title}　${c.at.slice(0, 10)}\n` + stats(c).filter(x => x.avg != null).map((x, i) => `${i + 1}. ${L(x.i)} ${sampleName(c, x.i)}　${x.avg.toFixed(1)}${x.fl.length ? '　' + x.fl.slice(0, 3).map(f => f[0]).join('、') : ''}`).join('\n')); },
   cupDel() { if (!confirm('確定刪除這場杯測和所有評分？無法復原。')) return; db.cups = cups().filter(c => c.id !== view.id); save(); go('cups'); },
   cupJoin() { const n = $('#gname').value.trim(), g = guests[view.id]; if (!n) return toast('請填名字'); g.t.name = n.slice(0, 20); g.ts = Date.now(); put(GKEY, guests); sendScore(g, true); scoreAt = 0; document.documentElement.dataset.nav = 'push'; morph(() => render()); },
   cupSend() { const g = guests[view.id], m = g.n - doneCount(g.t); if (m && !confirm(`還有 ${m} 支沒評完，仍要交出嗎？`)) return; sendScore(g, true); go('wait', view.id); },
@@ -161,7 +164,7 @@ document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (cupDraft && d.q) cupDraft[d.q] = t.type === 'checkbox' ? t.checked : t.value;
   else if (cupDraft && d.qs) cupDraft.samples[+d.qs] = t.value;
-  else if (d.ca || 'cn' in d) { const z = scoring(); if (!z) return; const x = z.t.s[scoreAt]; if (d.ca) { x[d.ca] = +t.value; $('#c-' + d.ca).textContent = CA.some(([k]) => k === d.ca) ? x[d.ca].toFixed(2) : x[d.ca]; $('#ctot').textContent = scoreText(x); } else x.n = t.value; z.save(); }
+  else if (d.ca || 'cn' in d) { const z = scoring(); if (!z) return; const x = z.t.s[scoreAt]; if (d.ca) { x.sc = +t.value; $('#ctot').textContent = scoreText(x); } else x.n = t.value; z.save(); }
 });
 function openInvite() {
   const m = /^#cup=([\w-]+)$/.exec(location.hash); if (!m) return false; history.replaceState(null, '', location.pathname);
@@ -172,3 +175,9 @@ function openInvite() {
   } catch { view = { p: 'join', id: '' }; }
   render(); if (typeof watch === 'function') watch(); return true;
 }
+
+for (const c of cups()) for (const t of c.tasters) t.s = t.s.map(cleanScore);
+for (const g of Object.values(guests)) g.t.s = g.t.s.map(cleanScore);
+// 滑桿預設停在 5：點一下不移動也算給了 5 分
+$('#app').addEventListener('click', e => { if (e.target.dataset.ca && !cupDone(scoring()?.t.s[scoreAt])) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+for (const g of Object.values(guests)) if (Array.isArray(g.r)) g.r = g.r.map(x => x[2] > 10 ? [x[0], x[1], x[2] / 10, x[3]] : x);

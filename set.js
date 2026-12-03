@@ -12,13 +12,15 @@ function setPage() {
   const in1 = cloudOn && me(), l = theme === 'auto' ? '自動' : themeNow()[1];
   return `<button class="link" data-go="log">‹ 紀錄</button><h1>設定</h1>
   <div class="sg">${line('使用說明', '', 'data-go="help"')}</div>
-  <h2>顯示</h2><div class="sg">${line('外觀', esc(l), 'data-a="looks"')}<div class="sl"><span><b>紀錄顯示方式</b></span><div class="sw2" role="group" aria-label="紀錄顯示方式">${[['label', '標籤'], ['rows', '清單']].map(([v, n]) => `<button data-a="mode" data-v="${v}" class="${mode === v ? 'on' : ''}" aria-pressed="${mode === v}">${n}</button>`).join('')}</div></div>${cloudOn ? tog('setclub', '顯示台大咖啡社', '紀錄頁的批鬥區塊', read(HKEY, false) !== true) : ''}</div>
+  <h2>顯示</h2><div class="sg">${line('外觀', esc(l), 'data-a="looks"')}<div class="sl"><span><b>紀錄顯示方式</b></span><div class="sw2" role="group" aria-label="紀錄顯示方式">${[['label', '標籤'], ['rows', '清單']].map(([v, n]) => `<button data-a="mode" data-v="${v}" class="${mode === v ? 'on' : ''}" aria-pressed="${mode === v}">${n}</button>`).join('')}</div></div>${cloudOn ? tog('setclub', '顯示台大咖啡社', '紀錄頁的批鬥區塊', read(HKEY, false) !== true) : ''}${tog('setquake', '地震特效', '晃動和小彩蛋', read('coffeelog.noquake', false) !== true)}</div>
   <h2>地點與天氣</h2><div class="sg">${tog('geo', '每次記錄自動填入', '用 GPS，只記行政區', geoOn())}${in1 ? line('好友位置分享', sharing() ? '分享中' : '沒有分享', 'data-go="friends"') : ''}</div>
   <h2>帳號</h2><div class="sg">${!cloudOn ? '' : in1 ? line('個人檔案', esc(me().name), 'data-go="me"') + line('立即備份到雲端', `<span id="cloud">${cloudText()}</span>`, 'data-a="syncNow"') : line('登入或註冊', '雲端備份、朋友、對戰', 'data-go="friends"')}</div>
   <h2>資料</h2><div class="sg">${line('匯出備份', `${db.brews.length} 筆紀錄，${db.beans.length} 包豆子`, 'data-a="export"')}${line('匯入備份', '', 'data-a="import"')}${line('匯出 CSV', '可用試算表打開', 'data-a="csv"')}<input id="file" type="file" accept=".json,application/json" hidden></div>
   <h2>關於</h2><div class="sg">${line('檢查更新', `<span id="ver">目前 v${VER}</span>`, 'data-a="upd"')}</div>
-  <h2>Contributors</h2><div class="sg">${CREDITS.map(n => `<div class="sl"><span><b>${n}</b></span></div>`).join('')}</div><p class="mute num">咖咖地圖 v${VER}</p>`;
+  <h2>贊助</h2><div class="sg">${line('贊助製作者', '可以用 LINE Pay', 'data-a="sponsor"')}</div>
+  <h2>Contributors</h2><div class="sg">${CREDITS.map(n => `<div class="sl"><span><b>${n}</b></span></div>`).join('')}</div><p class="mute num vnum">咖咖地圖 v${VER}</p>`;
 }
+A.sponsor = () => openSheet('<div class="sb rs"><h1>贊助製作者</h1><p>咖咖地圖可以贊助，用 LINE Pay 就行。</p><p class="mute">想請 Ian Lin 喝杯咖啡，直接跟製作者說一聲。</p></div>');
 const HELP = [
   ['裝到手機', ['用 iPhone 的 Safari 打開網址，按分享，選「加入主畫面」。', '看到舊畫面時，到設定按「檢查更新」。']],
   ['記一杯', ['按右下角的＋，選「自己沖」或「外面喝」。', '濾杯可以按「＋ 自己加」，選到自己加的就能從清單移除。', '沖煮台：點粉量、水量或水溫，左右滑刻度調整。', '按「開始沖」計時，每次注水按「記錄注水」，按「沖好了」停止。', '沖好後會印出紙條，按紙條就能儲存。']],

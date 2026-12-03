@@ -13,8 +13,8 @@ async function loadFights(force) {
   catch (e) { fightErr = true; if (e instanceof ApiError && e.status === 404) { noClub = true; fightsFor = id; } } finally { fightBusy = false; if (moved) loadFights(true); }
   paintClub();
 }
-const paintClub = () => { const b = $('#club'); if (b) b.outerHTML = clubBlock(); const l = $('#fights'); if (l) l.innerHTML = fightsHtml(); };
-const logo = '<img class="clogo" src="club.png" width="447" height="447" alt="webrewcoffee NTUCOFFEE">';
+const paintClub = () => { const b = $('#club'); if (b) { const t = document.createElement('template'); t.innerHTML = clubBlock(); if (t.innerHTML !== b.outerHTML) b.replaceWith(t.content); } const l = $('#fights'); if (l) l.innerHTML = fightsHtml(); };
+const logo = '<img class="clogo" src="club.png" width="447" height="447" alt="webrewcoffee NTUCOFFEE" decoding="sync">';
 function clubBlock() {
   if (!cloudOn) return ''; loadFights(); if (noClub && fightsFor === whoAmI()) return '<div id="club" hidden></div>';
   const n = forMe().length, v = toVote().length, live = ready().filter(f => f.b && !f.done).length;

@@ -188,9 +188,10 @@ Object.assign(A, {
 { // 按住倒咖啡
   let t0 = 0, raf; const el = () => $('.cupb'); const set = ml => { const c = el(); if (!c) return; c.firstChild.style.transform = `scale(${Math.sqrt(ml / 500)})`; c.lastChild.textContent = ml ? ml + ' ml' : '按住'; c.classList.toggle('dark2', ml > 110); };
   const ask = ml => { poured = ml; openSheet(`<div class="sb rs"><h1>${ml} ml</h1><p class="mute">喝了什麼？</p><div class="opts">${[...new Set([...past('drink').slice(0, 3), ...DRINKS])].map(x => `<button data-a="pourSave" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`); };
-  const now = () => Math.min(500, Math.round((performance.now() - t0) / 70) * 10), loop = () => { set(now()); raf = requestAnimationFrame(loop); };
+  const now = () => Math.min(500, Math.round((performance.now() - t0) / 70) * 10), loop = () => { const ml = now(), c = el(); if (!c) { t0 = 0; return; } set(ml); if (ml > 360 && !calmDown()) { const k = (ml - 360) / 35, r = () => (Math.random() * 2 - 1) * k; c.style.translate = `${r()}px ${r()}px`; }
+    if (performance.now() - t0 > 4400) { t0 = 0; c.classList.remove('hold'); c.style.translate = ''; set(0); return cupBoom(c); } raf = requestAnimationFrame(loop); };
   document.addEventListener('pointerdown', e => { const c = e.target.closest?.('.cupb'); if (!c) return; t0 = performance.now(); c.classList.add('hold'); try { c.setPointerCapture(e.pointerId); } catch { } loop(); });
-  const end = ok => { if (!t0) return; const ml = now(); t0 = 0; cancelAnimationFrame(raf); el()?.classList.remove('hold'); set(0); if (ok && ml >= 40) ask(ml); else if (ok) toast('按久一點'); };
+  const end = ok => { if (!t0) return; const ml = now(); t0 = 0; cancelAnimationFrame(raf); el()?.classList.remove('hold'); if (el()) el().style.translate = ''; set(0); if (ok && ml >= 40) ask(ml); else if (ok) toast('按久一點'); };
   document.addEventListener('pointerup', () => end(true)); document.addEventListener('pointercancel', () => end(false));
   document.addEventListener('keydown', e => { if (e.target.classList?.contains('cupb') && e.key === 'Enter') { e.preventDefault(); ask(240); } });
   document.addEventListener('contextmenu', e => { if (e.target.closest?.('.cupb,.lb,.wheel')) e.preventDefault(); });

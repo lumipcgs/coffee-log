@@ -97,7 +97,7 @@ label.f>input::placeholder{opacity:.5}
 .timer.run{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.62}}
 button{transition:transform .25s cubic-bezier(.22,1,.3,1),opacity .2s,background .25s,color .25s}
 #toast{transform:translate(-50%,16px) scale(.94);transition:opacity .25s,transform .4s cubic-bezier(.22,1.2,.36,1)}#toast.show{transform:translate(-50%,0)}
-nav{view-transition-name:nav}.brewhero{view-transition-name:hero}.seg .on{view-transition-name:seg}
+nav{view-transition-name:nav}.brewhero{view-transition-name:hero}
 ::view-transition{pointer-events:none}::view-transition-group(*){animation-duration:.46s;animation-timing-function:cubic-bezier(.22,1,.3,1)}::view-transition-group(nav){z-index:5}::view-transition-old(hero),::view-transition-new(hero){height:100%;width:100%;object-fit:cover;border-radius:28px;overflow:clip}
 ::view-transition-old(root){animation:vo .2s ease both}::view-transition-new(root){animation:vn .32s ease both}@keyframes vo{to{opacity:0}}@keyframes vn{from{opacity:0}}
 [data-nav=push]::view-transition-new(root){animation:vpush .46s cubic-bezier(.22,1,.3,1) both}@keyframes vpush{from{opacity:0;transform:translateX(44px)}}
@@ -156,8 +156,7 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;
 .feel{display:flex;justify-content:space-between;align-items:center;min-height:54px}.feel>div{display:flex}.feel button{border:0;padding:0;width:44px;min-height:44px;display:grid;place-items:center}.feel i{width:20px;height:20px;border-radius:50%;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);transition:transform .3s cubic-bezier(.3,1.6,.5,1),background .2s}.feel .on i{background:linear-gradient(135deg,#f0a85c,#b04a20);box-shadow:none;transform:scale(1.2)}
 .rank .sc{font-size:34px}.tabs button{min-width:56px;font-family:var(--serif);font-size:18px}.lt{font-family:var(--serif)}
 /* 導覽列 */
-nav{border-radius:38px;background:color-mix(in srgb,var(--card) 84%,transparent);border-color:color-mix(in srgb,var(--line) 70%,transparent)}nav button{position:relative;min-height:58px}nav i{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%}nav .cur i{background:var(--acc);view-transition-name:dot}nav .add{width:58px;height:58px;min-height:58px;background:linear-gradient(140deg,#e8934a,#b04a20 60%,#6d2c1c);color:#fff;box-shadow:0 8px 18px -6px #b04a2099}
-::view-transition-group(dot){z-index:6}
+nav{border-radius:38px;background:color-mix(in srgb,var(--card) 84%,transparent);border-color:color-mix(in srgb,var(--line) 70%,transparent)}nav button{position:relative;min-height:58px}nav i{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%}nav .cur i{background:var(--acc)}nav .add{width:58px;height:58px;min-height:58px;background:linear-gradient(140deg,#e8934a,#b04a20 60%,#6d2c1c);color:#fff;box-shadow:0 8px 18px -6px #b04a2099}
 @media(prefers-color-scheme:dark){.feel i{background:#2d2622;box-shadow:inset 0 0 0 1.5px #6b5d55}}
 /* ===== 朋友圈 ===== */
 .ava{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:#fff;font:600 18px/1 var(--title);font-style:normal;text-shadow:0 1px 4px #0006}.ava.lg{width:48px;height:48px}
@@ -202,3 +201,4 @@ main:has(.send){padding-bottom:0}.pr button{padding:0 13px}
 .pr{flex-wrap:wrap;padding:6px 0}.pr>div{min-width:90px}.post header{cursor:pointer}
 
 .cbar{display:flex!important;flex-wrap:nowrap;align-items:center}.cbar>.plain{flex:none;width:46px}.cbar .who{flex:0 1 auto;display:flex}.safe{justify-content:center;margin:24px 0}
+#app.calm.enter>*,#app.calm.enter #list>*,#app.calm.enter .shelf>*,#app.calm.enter .shops>*{animation:none}

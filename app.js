@@ -139,7 +139,7 @@ function brewForm() {
   return `<div class="row between bar"><button class="link" data-a="cancel">取消</button><button class="pri" data-a="saveBrew">儲存</button></div><h1>${draft.edit ? '編輯紀錄' : '記一杯'}</h1>
   <div class="seg"><button data-a="type" data-v="home" class="${home ? 'on' : ''}">自己沖</button><button data-a="type" data-v="shop" class="${home ? '' : 'on'}">外面喝</button></div>
   ${home ? `<div class="card grid"><h2 class="full" style="margin:0">豆子與器具</h2>
-  ${sel(b, 'beanId', '豆子', opts, 'full')}<div class="chips scroll full">${[...new Set([...METHODS, ...myMethods(), ...(b.method ? [b.method] : [])])].map(x => `<button data-a="method" data-v="${esc(x)}" class="${b.method === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-a="addMethod">＋ 自己加</button></div>${myMethods().includes(b.method) ? `<button type="button" class="link full" data-a="rmMethod">從清單移除「${esc(b.method)}」</button>` : ''}${lf(b, 'method', '沖煮方式', [...new Set([...past('method'), ...METHODS])])}${lf(b, 'filter', '濾紙／濾網', past('filter'))}
+  ${sel(b, 'beanId', '豆子', opts, 'full')}<div class="chips scroll full">${[...new Set([...METHODS, ...myMethods()])].map(x => `<button data-a="method" data-v="${esc(x)}" class="${b.method === x ? 'on' : ''}">${esc(x)}</button>`).join('')}<button type="button" data-a="addMethod">＋ 自己加</button></div>${myMethods().includes(b.method) ? `<button type="button" class="link full" data-a="rmMethod">從清單移除「${esc(b.method)}」</button>` : ''}${lf(b, 'method', '沖煮方式', [...new Set([...METHODS, ...myMethods()])])}${lf(b, 'filter', '濾紙／濾網', past('filter'))}
   ${lf(b, 'grinder', '磨豆機', past('grinder'))}${fld(b, 'grind', '研磨刻度')}${sel(b, 'coarse', '粗細', [['', '未選擇'], ...strs(['極細', '細', '中細', '中', '中粗', '粗', '極粗'])])}${nf(b, 'micron', '顆粒度 µm')}</div>
   <div class="card grid"><h2 class="full" style="margin:0">配方</h2>${nf(b, 'dose', '粉量 g')}${nf(b, 'water', '注水量 g')}
   <label class="f"><span>粉水比 1 :</span><input id="ratio" inputmode="decimal" value="${ratioOf(b) ? rd(ratioOf(b), 2) : ''}"></label>${nf(b, 'temp', '水溫 °C')}
@@ -243,9 +243,14 @@ function statsPage() {
 }
 const PAGES = { log: () => logPage(), brew: () => brewPage(), beans: beansPage, shops: shopsPage, shop: shopPage, stats: statsPage, form: () => draft?.kind === 'bean' ? beanForm() : draft ? brewForm() : logPage() };
 const fillRange = t => t.style.setProperty('--p', (t.value - t.min) / (t.max - t.min) * 100 + '%');
+let pageHtml = '', navShown = '';
+// 背景更新：內容沒變就不重畫，畫面才不會閃
+const softRender = () => { if (PAGES[view.p]() !== pageHtml) render(false); };
 function render(top = true) {
-  const y = scrollY; $('#app').innerHTML = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join', 'wait', 'chat'].includes(view.p) ? 'none' : '';
-  $('#nav').innerHTML = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ...(globalThis.cloudReady?.() ? [['friends', '朋友']] : []), ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}" class="${view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who', 'group', 'newgroup'].includes(view.p)) ? 'cur' : ''}">${ICON[p]}<span>${t}</span><i></i>${globalThis.navDot?.(p) || ''}</button>`).join('');
+  const y = scrollY; $('#app').innerHTML = pageHtml = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join', 'wait', 'chat'].includes(view.p) ? 'none' : '';
+  const navHtml = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ...(globalThis.cloudReady?.() ? [['friends', '朋友']] : []), ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}">${ICON[p]}<span>${t}</span><i></i>${globalThis.navDot?.(p) || ''}</button>`).join('');
+  if (navHtml !== navShown || !$('#nav').firstChild) $('#nav').innerHTML = navShown = navHtml;
+  document.querySelectorAll('#nav [data-go]').forEach(e => { const p = e.dataset.go; e.className = view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who', 'group', 'newgroup'].includes(view.p)) ? 'cur' : ''; });
   document.querySelectorAll('input[type=range]').forEach(fillRange); scrollTo(0, top ? 0 : y); clearInterval(tick);
   if (draft?.start && view.p === 'form') tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = mmss(elapsed()); }, 200);
 }
@@ -260,10 +265,12 @@ let go = function (p, id) {
   const nav = pop ? 'pop' : p === 'form' ? 'up' : old.p === 'form' ? 'down' : ['log', 'beans', 'stats', 'friends'].includes(p) ? 'tab' : 'push';
   if (p === 'shop' && old.id !== id) { shopQ = ''; shopAll = false; }
   document.documentElement.dataset.nav = nav; view = { p, id }; let c; watch();
-  morph(() => {
-    render(); if (pop) scrollTo(0, scrolls[p] || 0); else enter($('#app'));
+  const tab = nav === 'tab', app = $('#app'), vt = document.startViewTransition && !still.matches; // 換分頁只淡入，不位移；有轉場時內容也不再各自滑動
+  (tab ? f => (f(), Promise.resolve()) : morph)(() => {
+    app.classList.toggle('calm', !!(tab || vt)); render(); if (pop) scrollTo(0, scrolls[p] || 0); else enter(app);
+    if (tab && !still.matches) app.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
     if (pop && old.p === 'brew') { c = [...document.querySelectorAll('[data-go=brew]')].find(e => e.dataset.id === old.id)?.querySelector('.cover'); if (c) c.style.viewTransitionName = 'hero'; }
-    if (['log', 'cup'].includes(p) && !pop) countUp();
+    if (p === 'cup' && !pop) countUp();
   }).then(() => { if (c) c.style.viewTransitionName = ''; });
 };
 const elapsed = () => ((draft?.base || 0) + (draft?.start ? Date.now() - draft.start : 0)) / 1000;
@@ -273,7 +280,7 @@ function start(kind, o, edit) { if (draft?.kind === 'brew' && kind === 'brew' &&
 function done(p, id) { draft = null; saveDraft(); wake(false); go(p, id); }
 
 const A = {
-  newBrew() { if (draft?.kind === 'brew') return go('form'); const l = sorted().find(b => b.type === 'home'), b = blank('home'); if (l) for (const k of ['method', 'grinder', 'filter', 'waterType', 'ppm', 'dose', 'water', 'temp']) if (l[k]) b[k] = l[k]; start('brew', b); },
+  newBrew() { if (draft?.kind === 'brew') return go('form'); const l = sorted().find(b => b.type === 'home'), b = blank('home'); if (l) for (const k of ['method', 'grinder', 'filter', 'waterType', 'ppm', 'dose', 'water', 'temp']) if (l[k] && (k !== 'method' || [...METHODS, ...myMethods()].includes(l[k]))) b[k] = l[k]; start('brew', b); },
   resume: () => go('form'),
   cancel() { const p = draft.kind === 'bean' ? 'beans' : 'log'; if (confirm('不儲存就離開嗎？')) done(p); },
   type(v) { draft.o.type = v; saveDraft(); document.documentElement.dataset.nav = 'tab'; morph(() => render(false)); },
@@ -387,5 +394,10 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && draft?.start) wake(true); });
 navigator.storage?.persist?.().catch(() => { });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator) { // 有新版就自己換上；正在填東西時先不動
+  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false, asked = 0;
+  const swap = () => { if (fresh && !draft && ['log', 'beans', 'stats', 'brew'].includes(view.p) && !$('#sheet').classList.contains('show') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { fresh = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { fresh = had; swap(); });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) return; swap(); if (Date.now() - asked > 6e4) { asked = Date.now(); r.update().catch(() => { }); } })).catch(() => { });
+}
 if (draft?.start) view = { p: 'form' };

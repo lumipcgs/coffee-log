@@ -24,7 +24,7 @@ function weekly() {
 const friends0 = PAGES.friends;
 PAGES.friends = () => { const h = friends0(); if (!me()) return h; const i = h.indexOf('<div class="row"><button class="pri" data-a="invite">'), j = h.indexOf('</div>', i); return h.slice(0, i) + hub() + h.slice(j + 6).replace('<div id="feed">', weekly() + '<div id="feed">'); };
 function paintDot() {
-  const b = document.querySelector('#nav [data-go=friends]'); if (b) { b.querySelector('.dot')?.remove(); b.insertAdjacentHTML('beforeend', navDot('friends')); }
+  const b = document.querySelector('#nav [data-go=friends]'); if (b) { b.querySelector('.dot')?.remove(); b.insertAdjacentHTML('beforeend', navDot('friends')); navShown = ''; }
   const c = $('#h-chats'), n = $('#h-news'); if (c) c.innerHTML = cnt(unread()); if (n) n.innerHTML = cnt(newsCount());
 }
 

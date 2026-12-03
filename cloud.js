@@ -83,7 +83,7 @@ async function doSync(id) {
   for (const [pid, d] of want) { const s = sig(d); if (sy.posts[pid] === s) continue; await api('posts?on_conflict=user_id,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: id, id: pid, data: d } }); stop(); sy.posts[pid] = s; }
   for (const pid of Object.keys(sy.posts)) if (!want.has(pid)) { await api(`posts?user_id=eq.${id}&id=eq.${encodeURIComponent(pid)}`, { method: 'DELETE' }); stop(); delete sy.posts[pid]; }
   sy.last = Date.now(); put(MKEY, sy);
-  if (changed && ['log', 'beans', 'stats', 'cups'].includes(view.p) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) render(false);
+  if (changed && ['log', 'beans', 'stats', 'cups'].includes(view.p) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) softRender();
 }
 globalThis.onSave = () => syncSoon();
 const cloudText = () => cloudMsg ? `還沒備份：${cloudMsg}` : sy?.last ? `已備份　${mmTime(sy.last)}` : '準備備份…';
@@ -161,7 +161,7 @@ async function loadMe() {
     sy = { owner: id, base: {}, cur: null, posts: null };
   }
   sy.fresh = !r[0]; sy.me = r[0] || null; put(MKEY, sy); if (r[0]) { sync(); useInvite(); }
-  if ((view.p === 'friends' && !$('#pface')) || view.p === 'log') render(view.p === 'friends');
+  if ((view.p === 'friends' && !$('#pface')) || view.p === 'log') softRender();
 }
 async function loadFeed(more) {
   if (busy) return; busy = true; const id = auth.id;
@@ -171,7 +171,7 @@ async function loadFeed(more) {
     const list = ps.map(cleanPost); feed = { list: more && feed ? [...feed.list, ...list.filter(p => !feed.list.some(x => pkey(x) === pkey(p)))] : list, more: ps.length === 30, at: Date.now() };
     people = fr.map(f => ({ ...(pr.find(p => p.id === (f.a === id ? f.b : f.a)) || { id: f.a === id ? f.b : f.a, name: '（已離開）', bio: '' }), ok: f.ok, mine: f.asker === id }));
   } catch (e) { if (feed) toast(why(e)); } finally { busy = false; }
-  if (view.p === 'friends' || view.p === 'people') { if (view.p === 'people' && !people) { $('#app').insertAdjacentHTML('beforeend', '<p class="mute">連不上，請確認網路。</p>'); return; } if (view.p === 'friends' && !feed) { $('#feed').innerHTML = feedHtml() + '<button data-a="reload">重新整理</button>'; return; } render(false); }
+  if (view.p === 'friends' || view.p === 'people') { if (view.p === 'people' && !people) { $('#app').insertAdjacentHTML('beforeend', '<p class="mute">連不上，請確認網路。</p>'); return; } if (view.p === 'friends' && !feed) { $('#feed').innerHTML = feedHtml() + '<button data-a="reload">重新整理</button>'; return; } softRender(); }
 }
 async function logout() { try { await http('/auth/v1/logout?scope=local', { method: 'POST' }, await token()); } catch { } signedOut(); }
 async function useInvite() {
@@ -227,7 +227,7 @@ globalThis.defaultShare = () => cloudOn && me()?.auto_share === true;
 const stats0 = PAGES.stats;
 PAGES.stats = () => { const h = stats0(); return me() && cloudOn ? h.replace('紀錄只存在這支手機裡。刪除 app 或換手機前，請先匯出備份。', '已開啟雲端備份，登入同一個帳號就能找回。') : h; };
 let lastPull = 0;
-function wakeCloud() { if (!cloudOn || !auth || document.hidden) return; if (!me()) { if ($('#pface')) return; loadMe().catch(() => { }); return; } if (Date.now() - lastPull < 30000) return; lastPull = Date.now(); sync(); if (view.p === 'friends') loadFeed(); }
+function wakeCloud() { if (!cloudOn || !auth || document.hidden) return; if (!me()) { if ($('#pface')) return; loadMe().catch(() => { }); return; } if (Date.now() - lastPull < 30000) return; lastPull = Date.now(); sync(); if (view.p === 'friends' || !feed) loadFeed(); }
 document.addEventListener('visibilitychange', wakeCloud); addEventListener('online', () => { lastPull = 0; wakeCloud(); });
 addEventListener('hashchange', openFriendLink);
 openFriendLink(); wakeCloud();

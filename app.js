@@ -246,8 +246,8 @@ function statsPage() {
 const PAGES = { log: logPage, brew: brewPage, beans: beansPage, shops: shopsPage, shop: shopPage, stats: statsPage, form: () => draft?.kind === 'bean' ? beanForm() : draft ? brewForm() : logPage() };
 const fillRange = t => t.style.setProperty('--p', (t.value - t.min) / (t.max - t.min) * 100 + '%');
 function render(top = true) {
-  const y = scrollY; $('#app').innerHTML = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join', 'wait'].includes(view.p) ? 'none' : '';
-  $('#nav').innerHTML = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ...(globalThis.cloudReady?.() ? [['friends', '朋友']] : []), ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}" class="${view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') || (p === 'friends' && ['people', 'me'].includes(view.p)) ? 'cur' : ''}">${ICON[p]}<span>${t}</span><i></i></button>`).join('');
+  const y = scrollY; $('#app').innerHTML = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join', 'wait', 'chat'].includes(view.p) ? 'none' : '';
+  $('#nav').innerHTML = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ...(globalThis.cloudReady?.() ? [['friends', '朋友']] : []), ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}" class="${view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who', 'group', 'newgroup'].includes(view.p)) ? 'cur' : ''}">${ICON[p]}<span>${t}</span><i></i>${globalThis.navDot?.(p) || ''}</button>`).join('');
   document.querySelectorAll('input[type=range]').forEach(fillRange); scrollTo(0, top ? 0 : y); clearInterval(tick);
   if (draft?.start && view.p === 'form') tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = mmss(elapsed()); }, 200);
 }
@@ -256,9 +256,9 @@ function enter(el) { if (still.matches) return; el.classList.remove('enter'); [.
 function countUp() { if (still.matches) return; document.querySelectorAll('[data-n]').forEach(e => { const n = +e.dataset.n; if (!n) return; let t0; const f = t => { if (!e.isConnected) return; t0 ??= t; const k = Math.min(1, (t - t0) / 800); e.textContent = Math.round(n * (1 - (1 - k) ** 4)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 // 有支援就用 View Transitions 做轉場；封面會放大成單杯頁的大圖
 function morph(paint) { if (!document.startViewTransition || still.matches || document.hidden) { paint(); return Promise.resolve(); } const v = document.startViewTransition(paint); v.ready.catch(() => { }); return v.finished.catch(() => { }); }
-function go(p, id) {
+let go = function (p, id) {
   const old = view, pos = v => v.p + (v.id || ''); closeSheet(); scrolls[pos(old)] = scrollY;
-  const pop = (p === 'log' && old.p === 'brew') || (p === 'shops' && old.p === 'shop') || (p === 'beans' && old.p === 'shops') || (p === 'log' && old.p === 'cups') || (p === 'cups' && old.p === 'cup') || (p === 'cup' && old.p === 'score') || (p === 'friends' && ['people', 'me'].includes(old.p));
+  const pop = (p === 'log' && old.p === 'brew') || (p === 'shops' && old.p === 'shop') || (p === 'beans' && old.p === 'shops') || (p === 'log' && old.p === 'cups') || (p === 'cups' && old.p === 'cup') || (p === 'cup' && old.p === 'score') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who'].includes(old.p)) || (p === 'chats' && old.p === 'chat');
   const nav = pop ? 'pop' : p === 'form' ? 'up' : old.p === 'form' ? 'down' : ['log', 'beans', 'stats', 'friends'].includes(p) ? 'tab' : 'push';
   if (p === 'shop' && old.id !== id) { shopQ = ''; shopAll = false; }
   document.documentElement.dataset.nav = nav; view = { p, id }; let c; watch();
@@ -267,7 +267,7 @@ function go(p, id) {
     if (pop && old.p === 'brew') { c = [...document.querySelectorAll('[data-go=brew]')].find(e => e.dataset.id === old.id)?.querySelector('.cover'); if (c) c.style.viewTransitionName = 'hero'; }
     if (['log', 'cup'].includes(p) && !pop) countUp();
   }).then(() => { if (c) c.style.viewTransitionName = ''; });
-}
+};
 const elapsed = () => ((draft?.base || 0) + (draft?.start ? Date.now() - draft.start : 0)) / 1000;
 async function wake(on) { try { if (on) lock = await navigator.wakeLock?.request('screen'); else { await lock?.release(); lock = null; } } catch { } }
 const blank = t => ({ id: uid(), type: t, at: now(), steps: [], flavors: [], sense: {}, rating: 0 });

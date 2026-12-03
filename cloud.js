@@ -31,7 +31,7 @@ function token() {
 }
 const api = async (p, o) => http('/rest/v1/' + p, o, await token());
 const rpc = (f, body = {}) => api('rpc/' + f, { method: 'POST', body });
-const signedOut = m => { shot = undefined; auth = null; feed = people = null; localStorage.removeItem(SKEY); if (m) toast(m); if (view.p === 'friends' || view.p === 'me') { view = { p: 'friends' }; render(); } };
+const signedOut = m => { shot = undefined; auth = null; feed = people = null; if (typeof msgs !== 'undefined') { chats = news = blocked = whoPosts = room = found = null; msgs = []; chatDraft = {}; } localStorage.removeItem(SKEY); if (m) toast(m); if (['friends', 'me', 'people', 'chat', 'chats', 'news', 'find', 'who', 'group', 'newgroup'].includes(view.p)) { view = { p: 'friends' }; render(); } };
 const why = e => e instanceof ApiError ? ({ invalid_credentials: 'email 或密碼不對', user_already_exists: '這個 email 已註冊，請直接登入', weak_password: '密碼太弱，請換長一點的', email_address_invalid: '這個 email 不能用', over_request_rate_limit: '試太多次，請稍後再試', email_not_confirmed: '帳號還沒確認 email', signup_disabled: '目前不開放註冊' }[e.code] || (e.status === 429 ? '試太多次，請稍後再試' : '沒有成功，請再試一次')) : '連不上，請確認網路';
 
 /* ---------- 備份同步：逐筆比對，兩邊都改過以這支手機為準 ---------- */
@@ -108,10 +108,10 @@ function cleanPost(p) {
 const postArt = p => art([...p.flavors.slice(0, 4).map(fc), ...(p.type === 'shop' ? DC.find(([x]) => x.test(p.drink))?.[1] || RC['中焙'] : Object.hasOwn(RC, p.roast) ? RC[p.roast] : RC['中淺焙'])].slice(0, 5), p.id);
 const ago = s => { const m = (Date.now() - new Date(s)) / 60000; return !(m >= 1) ? '剛剛' : m < 60 ? `${Math.floor(m)} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : m < 10080 ? `${Math.floor(m / 1440)} 天前` : s.slice(0, 10); };
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200Z"/></svg>', TALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 11.500a8 8 0 0 1-11.600 7.100L4 20l1.400-4.500A8 8 0 1 1 20.500 11.500Z"/></svg>';
-const pkey = p => p.uid + '/' + p.id, findPost = v => feed?.list.find(p => pkey(p) === v);
+const pkey = p => p.uid + '/' + p.id; let findPost = v => feed?.list.find(p => pkey(p) === v);
 function postCard(p) {
   const spec = (p.type === 'shop' ? [p.shop] : [p.method, p.dose && p.dose + ' g', p.ratio && '1:' + rd(p.ratio), p.temp && p.temp + '°C', p.tbt && mmss(p.tbt)]).filter(Boolean), on = p.likes.includes(auth.id), k = esc(pkey(p));
-  return `<article class="post"><header>${face(whole(p))}<div><b>${esc(p.who.name)}</b><small class="num">${ago(p.at)}</small></div></header><div class="pc" style="${postArt(p)}"><div><small>${esc(p.type === 'shop' ? '外面喝' : p.roaster)}</small><h2>${esc(p.title)}</h2><small class="num">${esc(spec.join('　'))}</small>${p.rating ? rate(p.rating) : ''}</div></div>${p.flavors.length ? `<div class="tags">${p.flavors.map(f => `<span><i style="background:${fc(f)}"></i>${esc(f)}</span>`).join('')}</div>` : ''}${p.notes ? `<p class="pn">${esc(p.notes)}</p>` : ''}<footer><button data-a="like" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="喜歡">${HEART}<span class="num">${p.likes.length || ''}</span></button><button data-a="talk" data-v="${k}" aria-label="留言">${TALK}<span class="num">${p.comments.length || ''}</span></button></footer></article>`;
+  return `<article class="post"><header data-go="who" data-id="${esc(p.uid)}" role="button" tabindex="0">${face(whole(p))}<div><b>${esc(p.who.name)}</b><small class="num">${ago(p.at)}</small></div></header><div class="pc" style="${postArt(p)}"><div><small>${esc(p.type === 'shop' ? '外面喝' : p.roaster)}</small><h2>${esc(p.title)}</h2><small class="num">${esc(spec.join('　'))}</small>${p.rating ? rate(p.rating) : ''}</div></div>${p.flavors.length ? `<div class="tags">${p.flavors.map(f => `<span><i style="background:${fc(f)}"></i>${esc(f)}</span>`).join('')}</div>` : ''}${p.notes ? `<p class="pn">${esc(p.notes)}</p>` : ''}<footer><button data-a="like" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="喜歡">${HEART}<span class="num">${p.likes.length || ''}</span></button><button data-a="talk" data-v="${k}" aria-label="留言">${TALK}<span class="num">${p.comments.length || ''}</span></button></footer></article>`;
 }
 
 /* ---------- 頁面 ---------- */
@@ -134,7 +134,7 @@ document.addEventListener('change', async e => {
   try { const u = await shrink(f); if (!$('#pface')) return; shot = u; paintFace(); } catch { toast('這張照片讀不到，請換一張'); }
 });
 function profileForm(p, first) {
-  return `<h1>${first ? '你的個人檔案' : '個人檔案'}</h1><form class="card" data-f="profile"><div class="pick"><label><span id="pface">${face({ ...p, id: auth.id, photo: shot === undefined ? p.photo : shot }, 'xl')}</span><input id="pfile" type="file" accept="image/*" aria-label="選擇大頭貼"><b>選擇大頭貼</b></label><button type="button" data-a="noPhoto" ${(shot === undefined ? p.photo : shot) ? '' : 'hidden'}>移除照片</button></div><label class="af"><span>名字</span><input id="pname" maxlength="20" autocomplete="nickname" required value="${esc(p.name || '')}"></label><label class="af"><span>介紹（選填）</span><input id="pbio" maxlength="80" value="${esc(p.bio || '')}"></label><div class="lab">顏色</div><div class="pal">${PAL.map((c, i) => `<label><input type="radio" name="pcol" value="${i}" ${(p.color || 0) === i ? 'checked' : ''} aria-label="顏色 ${i + 1}"><i style="${art(c, 'p' + i)}"></i></label>`).join('')}</div><label class="agree"><input id="pauto" type="checkbox" ${p.auto_share ? 'checked' : ''}><span><b>自動分享新紀錄</b><br>朋友會看到豆子或飲品、店名、沖煮參數、風味、評分和心得。價錢不會分享，舊紀錄不會公開，每杯都能單獨關掉。</span></label><button class="pri" style="width:100%">${first ? '完成' : '儲存'}</button></form>`;
+  return `<h1>${first ? '你的個人檔案' : '個人檔案'}</h1><form class="card" data-f="profile"><div class="pick"><label><span id="pface">${face({ ...p, id: auth.id, photo: shot === undefined ? p.photo : shot }, 'xl')}</span><input id="pfile" type="file" accept="image/*" aria-label="選擇大頭貼"><b>選擇大頭貼</b></label><button type="button" data-a="noPhoto" ${(shot === undefined ? p.photo : shot) ? '' : 'hidden'}>移除照片</button></div><label class="af"><span>名字</span><input id="pname" maxlength="20" autocomplete="nickname" required value="${esc(p.name || '')}"></label><label class="af"><span>ID（選填，設定後別人可以搜尋到你）</span><input id="phandle" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="小寫英文、數字、_ 或 .，3 個字以上" value="${esc(p.handle || '')}"></label><label class="af"><span>介紹（選填）</span><input id="pbio" maxlength="80" value="${esc(p.bio || '')}"></label><div class="lab">顏色</div><div class="pal">${PAL.map((c, i) => `<label><input type="radio" name="pcol" value="${i}" ${(p.color || 0) === i ? 'checked' : ''} aria-label="顏色 ${i + 1}"><i style="${art(c, 'p' + i)}"></i></label>`).join('')}</div><label class="agree"><input id="pauto" type="checkbox" ${p.auto_share ? 'checked' : ''}><span><b>自動分享新紀錄</b><br>朋友會看到豆子或飲品、店名、沖煮參數、風味、評分和心得。價錢不會分享，舊紀錄不會公開，每杯都能單獨關掉。</span></label><button class="pri" style="width:100%">${first ? '完成' : '儲存'}</button></form>`;
 }
 function friendsPage() {
   if (!auth) return authPage();
@@ -148,7 +148,7 @@ const feedHtml = () => !feed ? `<p class="mute">${busy ? '讀取中…' : '連�
 function peoplePage() {
   if (!me()) return friendsPage(); if (!people) loadFeed();
   const sec = (t, l, f) => l.length ? `<div class="card"><h2>${t}</h2>${l.map(f).join('')}</div>` : '', a = people || [];
-  return `<button data-go="friends" class="plain">‹ 朋友</button><h1>朋友名單</h1>${sec('好友邀請', a.filter(x => !x.ok && !x.mine), askRow)}${sec('朋友', a.filter(x => x.ok), x => `<div class="pr">${face(x)}<div><b>${esc(x.name)}</b><small>${esc(x.bio)}</small></div><button data-a="noFriend" data-v="${x.id}">移除</button></div>`)}${sec('等待對方接受', a.filter(x => !x.ok && x.mine), x => `<div class="pr">${face(x)}<b>${esc(x.name)}</b><button data-a="noFriend" data-v="${x.id}">取消</button></div>`)}${people && !a.length ? '<p class="mute">還沒有朋友。</p>' : ''}<button class="pri" style="width:100%" data-a="invite">邀請朋友</button>`;
+  return `<button data-go="friends" class="plain">‹ 朋友</button><h1>朋友名單</h1>${sec('好友邀請', a.filter(x => !x.ok && !x.mine), askRow)}${sec('朋友', a.filter(x => x.ok), x => `<div class="pr">${face(x)}<div><b>${esc(x.name)}</b><small>${esc(x.bio)}</small></div><button data-go="who" data-id="${x.id}">主頁</button><button data-go="chat" data-id="u:${x.id}">聊天</button></div>`)}${sec('等待對方接受', a.filter(x => !x.ok && x.mine), x => `<div class="pr">${face(x)}<b>${esc(x.name)}</b><button data-a="noFriend" data-v="${x.id}">取消</button></div>`)}${people && !a.length ? '<p class="mute">還沒有朋友。</p>' : ''}<button class="pri" style="width:100%" data-a="invite">邀請朋友</button>`;
 }
 function mePage() {
   if (!me()) return friendsPage();
@@ -167,7 +167,7 @@ async function loadFeed(more) {
   if (busy) return; busy = true; const id = auth.id;
   try {
     const q = `posts?select=user_id,id,data,created_at,author:profiles!posts_user_id_fkey(id,name,color),likes(user_id),comments(id,user_id,name,body,created_at)&order=created_at.desc&limit=30${more && feed ? '&offset=' + feed.list.length : ''}`;
-    const [ps, fr] = await Promise.all([api(q), api('friends?select=a,b,asker,ok')]); const ids = fr.map(f => f.a === id ? f.b : f.a), pr = ids.length ? await api(`profiles?select=id,name,color,bio,photo&id=in.(${ids.join()})`) : []; if (auth?.id !== id) return;
+    const [ps, fr] = await Promise.all([api(q), api('friends?select=a,b,asker,ok')]); const ids = fr.map(f => f.a === id ? f.b : f.a), pr = ids.length ? await api(`profiles?select=id,name,color,bio,photo,handle&id=in.(${ids.join()})`) : []; if (auth?.id !== id) return;
     const list = ps.map(cleanPost); feed = { list: more && feed ? [...feed.list, ...list.filter(p => !feed.list.some(x => pkey(x) === pkey(p)))] : list, more: ps.length === 30, at: Date.now() };
     people = fr.map(f => ({ ...(pr.find(p => p.id === (f.a === id ? f.b : f.a)) || { id: f.a === id ? f.b : f.a, name: '（已離開）', bio: '' }), ok: f.ok, mine: f.asker === id }));
   } catch (e) { if (feed) toast(why(e)); } finally { busy = false; }
@@ -184,7 +184,7 @@ function openFriendLink() {
 }
 const put2 = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 function talkHtml(p) { return `<div class="sb talk"><h1>留言</h1>${p.comments.map(c => `<div class="cm"><div><b>${esc(c.name)}</b><small class="num">${ago(c.created_at)}</small><p>${esc(c.body)}</p></div>${[c.user_id, p.uid].includes(auth.id) ? `<button data-a="delTalk" data-v="${esc(pkey(p))}|${esc(c.id)}" aria-label="刪除留言">✕</button>` : ''}</div>`).join('') || '<p class="mute">還沒有留言。</p>'}<form data-f="talk" data-v="${esc(pkey(p))}"><input id="tbody" maxlength="300" placeholder="寫點什麼" aria-label="留言內容" required><button class="pri">送出</button></form></div>`; }
-const repaint = p => { const f = $('#feed'); if (f) f.innerHTML = feedHtml(); if ($('#sheet').classList.contains('show') && $('#sheet .talk')) $('#sheet .body').innerHTML = talkHtml(p); };
+let repaint = p => { const f = $('#feed'); if (f) f.innerHTML = feedHtml(); if ($('#sheet').classList.contains('show') && $('#sheet .talk')) $('#sheet .body').innerHTML = talkHtml(p); };
 const guard = f => async v => { if (!auth) return; try { await f(v); } catch (e) { toast(why(e)); } };
 
 Object.assign(PAGES, { friends: friendsPage, people: peoplePage, me: mePage });
@@ -198,12 +198,12 @@ Object.assign(A, {
   shareInvite() { const u = $('#sheet textarea').value; if (navigator.share) navigator.share({ url: u, title: '咖啡手帳' }).catch(() => { }); else navigator.clipboard.writeText(u).then(() => toast('已複製連結'), () => toast('請長按連結複製')); },
   newCode: guard(async () => { if (!confirm('重設後，舊的邀請連結會失效。')) return; await rpc('my_code', { renew: true }); toast('已重設'); }),
   okFriend: guard(async v => { await rpc('accept_friend', { u: v }); toast('已成為朋友'); await loadFeed(); }),
-  noFriend: guard(async v => { const x = people.find(p => p.id === v); if (!confirm(x?.ok ? `移除 ${x.name}？之後互相看不到動態。` : '確定嗎？')) return; const [a, b] = [auth.id, v].sort(); await api(`friends?a=eq.${a}&b=eq.${b}`, { method: 'DELETE' }); await loadFeed(); }),
+  noFriend: guard(async v => { const x = people.find(p => p.id === v); if (!confirm(x?.ok ? `移除 ${x.name}？之後互相看不到動態。` : '確定嗎？')) return; const [a, b] = [auth.id, v].sort(); await api(`friends?a=eq.${a}&b=eq.${b}`, { method: 'DELETE' }); if (view.p === 'who') go('people'); await loadFeed(); }),
   like: guard(async v => { const p = findPost(v), on = p.likes.includes(auth.id), id = auth.id; p.likes = on ? p.likes.filter(x => x !== id) : [...p.likes, id]; repaint(p); if (!on) [...document.querySelectorAll('[data-a=like]')].find(e => e.dataset.v === v)?.classList.add('pop'); try { if (on) await api(`likes?post_user=eq.${p.uid}&post_id=eq.${encodeURIComponent(p.id)}&user_id=eq.${id}`, { method: 'DELETE' }); else await api('likes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { post_user: p.uid, post_id: p.id, user_id: id } }); } catch (e) { if (e.status !== 409) { p.likes = on ? [...p.likes, id] : p.likes.filter(x => x !== id); repaint(p); throw e; } } }),
   talk(v) { openSheet(talkHtml(findPost(v))); },
   delTalk: guard(async v => { const [k, id] = v.split('|'), p = findPost(k); if (!confirm('刪除這則留言？')) return; await api('comments?id=eq.' + id, { method: 'DELETE' }); p.comments = p.comments.filter(c => c.id !== id); repaint(p); }),
   async logout() { if (!confirm('登出後，這支手機上的紀錄會保留。')) return; await sync(); await logout(); go('friends'); },
-  delMe: guard(async () => { if (!confirm('永久刪除帳號、雲端備份、分享、留言和朋友關係？無法復原。這支手機上的紀錄會保留。') || !confirm('再確認一次：真的要刪除帳號嗎？')) return; clearTimeout(timer); await rpc('delete_me'); sy = null; localStorage.removeItem(MKEY); signedOut('帳號已刪除'); }),
+  delMe: guard(async () => { if (!confirm('永久刪除帳號、雲端備份、分享、留言、聊天訊息和朋友關係？無法復原。這支手機上的紀錄會保留。') || !confirm('再確認一次：真的要刪除帳號嗎？')) return; clearTimeout(timer); await rpc('delete_me'); sy = null; localStorage.removeItem(MKEY); signedOut('帳號已刪除'); }),
 });
 document.addEventListener('submit', async e => {
   const f = e.target.dataset.f; if (!f) return; e.preventDefault(); const btn = e.target.querySelector('.pri'); if (btn.disabled) return; btn.disabled = true;
@@ -213,11 +213,12 @@ document.addEventListener('submit', async e => {
       if (!j?.access_token) return toast('請先到信箱確認帳號，再回來登入'); setAuth(j); await loadMe(); render();
     } else if (f === 'profile') {
       const p = { id: auth.id, name: $('#pname').value.trim(), bio: $('#pbio').value.trim(), color: +($('[name=pcol]:checked')?.value || 0), photo: shot === undefined ? me()?.photo ?? null : shot, auto_share: $('#pauto').checked }; if (!p.name) return toast('請填名字');
+      p.handle = $('#phandle').value.trim().replace(/^@/, '').toLowerCase() || null; if (p.handle && !/^[a-z0-9_.]{3,20}$/.test(p.handle)) return toast('ID 只能用 3–20 個小寫英文、數字、_ 或 .');
       await api('profiles?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: p }); const first = sy.fresh; shot = undefined; sy.me = p; sy.fresh = false; put(MKEY, sy); feed = null; toast('已儲存'); if (first) { sync(); useInvite(); } go('friends');
     } else if (f === 'talk') {
       const p = findPost(e.target.dataset.v), body = $('#tbody').value.trim(); if (!body) return; const r = await api('comments', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { post_user: p.uid, post_id: p.id, user_id: auth.id, body } }); p.comments.push(r[0]); repaint(p);
     }
-  } catch (x) { toast(why(x)); } finally { btn.disabled = false; }
+  } catch (x) { toast(f === 'profile' && x.status === 409 ? '這個 ID 已經有人用了' : why(x)); } finally { btn.disabled = false; }
 });
 /* 記一杯：分享開關 */
 const form0 = PAGES.form;

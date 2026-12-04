@@ -749,7 +749,7 @@ ID 只能用 3–20 個小寫英文、數字、_ 或 .|IDs use 3–20 lowercase 
 「抽豆子」幫你決定喝哪一包。|“Draw” picks a bag for you.
 月曆上的色塊是那天喝的咖啡，點了看內容。|Colours on the calendar are that day's coffees. Tap to see them.
 在外面喝，按住杯子，倒到差不多的量再放開。|Drinking out? Hold the cup and release at about the right amount.
-從紀錄頁進「團體杯測」，開一場，加入要比的豆子。|From the log page open “Cupping”, start a session and add coffees.
+從朋友頁進「團體杯測」，開一場，加入要比的豆子。|From the friends page open “Cupping”, start a session and add coffees.
 朋友掃 QR 碼就能用自己的手機評分，不用帳號。|Friends scan the QR code to score on their own phones. No account needed.
 按「公布結果」看名次。盲測在公布前不顯示豆名。|Tap “Reveal results” for the ranking. Blind sessions hide names until then.
 登入後可以邀請朋友、看動態、聊天和建群組。|Log in to invite friends, see posts, chat and create groups.
@@ -843,4 +843,11 @@ v{} 已經是最新版|v{} is the latest
 咖啡震度 7，全部重沖|Coffee quake 7, rebrew everything
 {}（特效已關）|{} (effects off)
 震落了，自己會回去|Shaken loose. They'll climb back
+記第一杯咖啡|Log your first coffee
+喝了什麼、好不好喝，寫兩項就能存。|What you drank and how it was. Two fields are enough.
+更多|More
+一起評分，不用帳號|Score together, no account needed
+專業模式|Pro mode
+沖煮台和所有欄位直接攤開|Show the brew bar and every field
+計時、沖煮台和風味在「更多」。想全部攤開，到設定打開「專業模式」。|Timer, brew bar and flavors are under “More”. Turn on Pro mode in Settings to show everything.
 `);

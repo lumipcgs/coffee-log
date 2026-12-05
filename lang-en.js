@@ -870,4 +870,19 @@ v{} 已經是最新版|v{} is the latest
 按「公布結果」看名次。盲測在公布前不顯示豆名，公布前都能切換。|Tap “Reveal results” for the ranking. Blind hides names until then, and you can switch it any time before.
 自己也要盲測：開場時打開「打亂 A、B 順序」，請別人看「倒杯對照」倒杯。|To taste blind yourself, turn on “Shuffle A, B order” when you start, and let someone else pour using the “Pour guide”.
 豆子不夠可以按「＋ 補加豆子」，已加入的朋友會自動多一支。|Need more? Tap “＋ Add a coffee”. Friends who joined get it automatically.
+連連看|Match up
+✓ 連連看|✓ Match up
+下一步：連連看|Next: match up
+猜猜每杯是哪支豆子。先點左邊的杯子，再點右邊的豆名。公布時對答案。|Guess which coffee is in each cup. Tap a cup on the left, then a name on the right. Answers come with the results.
+杯子 {}|Cup {}
+杯子 {}，{}|Cup {}, {}
+先點左邊的杯子|Tap a cup on the left first
+全對|All right
+你連對了|You matched it
+你連成 {}|You guessed {}
+盲測時評完最後一支有「連連看」：猜每杯是哪支豆子，公布時看誰連對最多。|In blind cupping, “Match up” comes after the last cup: guess which coffee is which, and see who got the most at the reveal.
+猜猜每杯是哪支豆子，每支只能選一次。公布時對答案。|Guess which coffee is in each cup. Each name once. Answers come with the results.
+選豆子|Pick a coffee
+{} 改回未選|{} cleared
+（已選給 {}）| (picked for {})
 `);

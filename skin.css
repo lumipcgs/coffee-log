@@ -96,3 +96,6 @@ button.pri.big1{width:100%;min-height:64px;font-size:19px;margin:24px 0 16px}.hi
 .mini1 .club{margin:32px 0 8px;padding:8px}.mini1 .club button.cin,.mini1 .club button.cin:active{min-height:44px}.mini1 .cin .clogo{width:40px;height:40px}.mini1 button.pd,.mini1 button.pd:not(:disabled){width:72px;min-height:44px;font-size:16px;box-shadow:0 3px 0 #141414!important;margin-bottom:3px}.find2 #q:only-child{width:100%}
 .mini1 button.pd{padding:0!important;white-space:nowrap;letter-spacing:.04em}html[lang=hi] .mini1 button.pd{font-size:14px!important}
 .pour1{display:grid;grid-template-columns:56px 1fr;gap:0;font-size:22px}.pour1 dt,.pour1 dd{margin:0;padding:14px 0;border-bottom:1px solid var(--line)}.pour1 dt{font-weight:700}
+
+.pick1{margin-top:12px}.pick1 .f{align-items:center}.pick1 .lt{font-size:24px;font-weight:700}.pick1 select{flex:1;min-width:0;min-height:52px;font-size:17px}
+.mrow{padding:10px 0;border-bottom:1px solid var(--line)}.mrow p{margin:4px 0 0}

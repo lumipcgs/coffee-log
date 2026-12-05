@@ -46,37 +46,38 @@ const liveText = () => live ? '同步中，送出的評分會自動出現' : '�
 function takeScore(c, o) {
   if (o?.k !== 'score' || typeof o.id !== 'string' || !Number.isFinite(o.ts) || (c.gone || []).includes(o.id)) return;
   const i = c.tasters.findIndex(t => t.id === o.id), old = c.tasters[i]; if (old ? (old.ts || 0) >= o.ts : c.tasters.length >= 40) return;
-  const t = { ...cleanTaster({ id: o.id, name: o.name, s: o.s }, c.samples.length), ts: o.ts }; if (old) c.tasters[i] = t; else c.tasters.push(t); save();
+  const t = { ...cleanTaster({ id: o.id, name: o.name, s: o.s, g: o.g }, c.samples.length), ts: o.ts }; if (old) c.tasters[i] = t; else c.tasters.push(t); save();
   if (view.p !== 'cup' || view.id !== c.id) return;
   const p = $('#people'); if (p) p.innerHTML = peopleHtml(c); const q = $('#results'); if (q) { q.innerHTML = results(c); clearTimeout(repost); repost = setTimeout(() => sendResults(c), 4000); }
   if (!old) toast(`${t.name} 加入了`);
 }
 // 改了樣品數或盲測，告訴已加入的朋友；之後才掃 QR 碼的人也會收到
-const sendSetup = c => okKey(c.key) && publish(c.key, { k: 'setup', ts: Date.now(), n: c.samples.length, names: c.blind ? 0 : c.samples.map(x => x.name) }).catch(() => toast('還沒通知朋友，請確認網路'));
-const sendResults = c => okKey(c.key) && publish(c.key, { k: 'open', ts: Date.now(), r: stats(c).filter(x => x.avg != null).map(x => [x.i, sampleName(c, x.i), rd(x.avg, 2), x.fl.slice(0, 3).map(f => f[0])]) }).catch(() => toast('結果還沒傳給大家，請確認網路'));
+const sendSetup = c => okKey(c.key) && publish(c.key, { k: 'setup', ts: Date.now(), n: c.samples.length, names: c.blind ? 0 : c.samples.map(x => x.name), pool: c.blind ? poolOf(c) : 0 }).catch(() => toast('還沒通知朋友，請確認網路'));
+const sendResults = c => okKey(c.key) && publish(c.key, { k: 'open', ts: Date.now(), r: stats(c).filter(x => x.avg != null).map(x => [x.i, sampleName(c, x.i), rd(x.avg, 2), x.fl.slice(0, 3).map(f => f[0])]), ...(c.blind ? { m: c.tasters.filter(t => t.g?.some(Boolean)).map(t => [t.name, hits(t, c), c.samples.filter(x => x.name).length]).sort((a, b) => b[1] - a[1]) } : {}) }).catch(() => toast('結果還沒傳給大家，請確認網路'));
 /* 受邀者 */
 const sendState = g => g.sentTs && g.sentTs >= (g.ts || 0) ? '✓ 已送出' : g.err ? '還沒送出，恢復網路後會自動重試' : '送出中…';
 const showSent = g => { const e = $('#sent'); if (e) e.textContent = sendState(g); };
 async function sendScore(g, force) {
   if (!okKey(g.key) || !g.t.name) return; const ts = g.ts || (g.ts = Date.now()); if (g.sentTs >= ts || (!force && Date.now() - (g.lastTry || 0) < 15000)) return showSent(g);
   g.lastTry = Date.now(); g.err = false; showSent(g);
-  try { await publish(g.key, { k: 'score', id: g.t.id, name: g.t.name, ts, s: g.t.s }); g.sentTs = Math.max(g.sentTs || 0, ts); } catch { g.err = true; }
+  try { await publish(g.key, { k: 'score', id: g.t.id, name: g.t.name, ts, s: g.t.s, ...(g.t.g ? { g: g.t.g } : {}) }); g.sentTs = Math.max(g.sentTs || 0, ts); } catch { g.err = true; }
   put(GKEY, guests); showSent(g);
 }
 function takeSetup(g, o) {
   if (o?.k !== 'setup' || !Number.isFinite(o.ts) || o.ts <= (g.setupTs || 0) || !Number.isInteger(o.n) || o.n < g.n || o.n > 12) return;
-  g.setupTs = o.ts; while (g.t.s.length < o.n) g.t.s.push(cleanScore({})); const more = o.n > g.n; g.n = o.n; g.names = Array.isArray(o.names) ? o.names.slice(0, o.n).map(x => str(x, 60)) : null; put(GKEY, guests);
+  g.setupTs = o.ts; while (g.t.s.length < o.n) g.t.s.push(cleanScore({})); const more = o.n > g.n; g.n = o.n; g.names = Array.isArray(o.names) ? o.names.slice(0, o.n).map(x => str(x, 60)) : null; g.pool = Array.isArray(o.pool) ? o.pool.slice(0, 12).map(x => str(x, 60)).filter(Boolean) : null; if (g.t.g) while (g.t.g.length < o.n) g.t.g.push(''); put(GKEY, guests);
   if (view.id === g.id && ['join', 'wait'].includes(view.p) && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) render(false); if (more && view.id === g.id) toast(`主辦人加了樣品 ${L(o.n - 1)}`);
 }
 function takeOpen(g, o) {
   if (o?.k !== 'open' || !Array.isArray(o.r) || !Number.isFinite(o.ts) || o.ts <= (g.openTs || 0)) return;
   g.openTs = o.ts; g.r = o.r.slice(0, 12).filter(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < g.n && typeof x[2] === 'number' && x[2] >= 0 && x[2] <= 10).map(x => [x[0], str(x[1], 60), x[2], (Array.isArray(x[3]) ? x[3] : []).slice(0, 3).map(f => str(f, 20))]);
+  g.m = Array.isArray(o.m) ? o.m.slice(0, 40).filter(x => Array.isArray(x) && Number.isInteger(x[1]) && Number.isInteger(x[2])).map(x => [str(x[0], 20), x[1], x[2]]) : null;
   put(GKEY, guests); if (view.p === 'wait' && view.id === g.id) morph(() => { render(); enter($('#app')); });
 }
 function waitPage() {
   const g = guests[view.id]; if (!g) return joinPage();
   const hd = t => `<header class="hero cuphero" style="${art([], g.id)}"><div class="ht"><p>${esc(g.title)}</p><h1>${t}</h1></div></header>`;
-  if (g.r) { const hi = 10, lo = 0; return hd('結果公布') + `<div class="card" style="border:0"><h2>名次</h2>${g.r.map(([i, n, a, f]) => `<div class="rank"><div class="row between"><span><b class="lt">${L(i)}</b> ${esc(n)}</span><b class="num sc">${a.toFixed(1)}</b></div><div class="hb" style="width:${Math.max(6, (a - lo) / (hi - lo || 1) * 100)}%"></div><p class="mute">${esc([cupTotal(g.t.s[i]) != null && '你給 ' + cupTotal(g.t.s[i]).toFixed(1), ...f].filter(Boolean).join('　'))}</p></div>`).join('')}</div>`; }
+  if (g.r) { const hi = 10, lo = 0; return hd('結果公布') + `<div class="card" style="border:0"><h2>名次</h2>${g.r.map(([i, n, a, f]) => `<div class="rank"><div class="row between"><span><b class="lt">${L(i)}</b> ${esc(n)}</span><b class="num sc">${a.toFixed(1)}</b></div><div class="hb" style="width:${Math.max(6, (a - lo) / (hi - lo || 1) * 100)}%"></div><p class="mute">${esc([cupTotal(g.t.s[i]) != null && '你給 ' + cupTotal(g.t.s[i]).toFixed(1), g.t.g?.[i] && (g.t.g[i] === n ? '你連對了' : '你連成 ' + g.t.g[i]), ...f].filter(Boolean).join('　'))}</p></div>`).join('')}</div>${g.m?.length ? `<div class="card"><h2>連連看</h2>${g.m.map(([n, k, t]) => `<div class="row between mrow"><b>${esc(n)}</b><b class="num">${k} / ${t}${k === t ? '　全對' : ''}</b></div>`).join('')}</div>` : ''}`; }
   return hd('評分完成') + `<div class="card" style="border:0"><p id="sent" style="font-weight:600" role="status">${sendState(g)}</p><p class="mute">主辦人公布後，結果會自動出現在這裡。</p>${doneCount(g.t) < g.n ? `<button class="pri" style="width:100%;margin-bottom:10px" data-a="cupGoOn">還有 ${g.n - doneCount(g.t)} 支沒評，繼續</button>` : ''}<button style="width:100%" data-a="cupEdit">修改評分</button>${g.err ? '<button style="width:100%;margin-top:10px" data-a="cupResend">再送一次</button>' : ''}<button class="link" style="width:100%" data-a="cupCode">沒有網路？改用評分碼</button></div>`;
 }
 PAGES.wait = waitPage;

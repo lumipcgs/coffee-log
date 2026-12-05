@@ -904,4 +904,16 @@ v{} 已經是最新版|v{} is the latest
 ✓ 猜對了|✓ Correct
 ✗ 正解 {}|✗ Answer: {}
 你的答案|Your answers
+你已被移出這場杯測|You were removed from this cupping
+你的評分不會列入，也看不到這場的結果。|Your scores won’t count and you won’t see the results.
+還沒通知對方，請確認網路|They haven’t been notified yet. Check your connection.
+已經記下了。想補充的再填，不填也可以。|Logged. Add more if you like, or skip.
+存好了|Save
+不用了|Skip
+打開完整表單|Open full form
+歷年豆單|All past coffees
+搜尋生產者、產地、風味、年份|Search producer, origin, flavor, year
+找到 # 支，先列出 80 支。輸入名字、產地或年份可以縮小範圍。|Found #, showing 80. Type a name, origin or year to narrow it down.
+讀取歷年豆單中，已讀 # 支…|Loading past coffees, # so far…
+年份|Year
 `);

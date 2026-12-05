@@ -127,7 +127,7 @@ function matchPage(z) {
 }
 
 function joinPage() {
-  const g = guests[view.id]; if (!g) return '<h1>邀請連結無效</h1><p class="mute">請主辦人重新分享一次。</p><button data-go="log">回首頁</button>';
+  const g = guests[view.id]; if (g?.kicked) return kickedPage(g); if (!g) return '<h1>邀請連結無效</h1><p class="mute">請主辦人重新分享一次。</p><button data-go="log">回首頁</button>';
   if (g.t.name) return scorePage();
   return `<header class="hero" style="${art([], view.id)}"><div class="ht"><p>受邀杯測</p><h1>${esc(g.title)}</h1><div class="big num"><div><b>${g.n}</b><span>支豆子</span></div></div></div></header><div class="card" style="border:0"><h2>你的名字</h2><input id="gname" class="pill" maxlength="20" autocomplete="nickname" aria-label="你的名字"><button class="pri" style="width:100%;margin-top:14px" data-a="cupJoin">開始評分</button><p class="mute" style="margin-top:12px">評分會加密後傳給主辦人。</p></div>`;
 }
@@ -159,7 +159,7 @@ Object.assign(A, {
     cups().push(c); if (!save()) { cups().pop(); return; } cupDraft = null; go('cup', c.id); if (c.mix && c.blind) setTimeout(() => A.cupPour(), 400);
   },
   cupAddTaster() { const c = cupOf(view.id), name = $('#tname').value.trim(); if (!name) return toast('請填名字'); c.tasters.push(cleanTaster({ id: uid(), name }, c.samples.length)); save(); render(false); },
-  cupRmTaster(v) { const c = cupOf(view.id), t = c.tasters.find(x => x.id === v); if (!confirm(`移除 ${t.name} 和所有評分？`)) return; c.tasters = c.tasters.filter(x => x !== t); (c.gone ??= []).push(v); save(); render(false); },
+  cupRmTaster(v) { const c = cupOf(view.id), t = c.tasters.find(x => x.id === v); if (!confirm(`移除 ${t.name} 和所有評分？`)) return; c.tasters = c.tasters.filter(x => x !== t); (c.gone ??= []).push(v); save(); render(false); if (okKey(c.key)) { publish(c.key, { k: 'kick', id: v, ts: Date.now() }).catch(() => toast('還沒通知對方，請確認網路')); if (c.open) sendResults(c); } },
   cupScore(v) { scoreAt = 0; go('score', view.id + '/' + v); },
   cupTab(v) { scoreAt = +v; document.documentElement.dataset.nav = 'push'; morph(() => { render(); }); },
   cupNext() { if (view.p === 'join') sendScore(guests[view.id]); A.cupTab(scoreAt + 1); },

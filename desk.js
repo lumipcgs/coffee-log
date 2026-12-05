@@ -183,7 +183,29 @@ Object.assign(A, {
   calGo(v) { calM = Math.min(0, calM + +v); repaintCal(); $(`[data-a=calGo][data-v="${v}"]`)?.focus({ preventScroll: true }); },
   dayOpen(v) { dayOpen(v, $(`[data-a=dayOpen][data-v="${v}"]`)); }, dayClose: () => closeDay(),
   dayGo(v) { closeDay(true); go('brew', v); },
-  pourSave(v) { const b = { ...blank('shop'), drink: v, size: poured + ' ml', share: false }, prev = db.brews; db.brews = [...prev, b]; if (!save()) { db.brews = prev; return; } stamp(b.id); closeSheet(); calM = 0; render(false); toast('已記下 ' + v); const e = $(`[data-v="${day(new Date())}"] em`); if (e && !still.matches) e.animate([{ transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 480, easing: EASE }); },
+  pourSave(v) { const b = { ...blank('shop'), drink: v, size: poured + ' ml', share: false }, prev = db.brews; db.brews = [...prev, b]; if (!save()) { db.brews = prev; return; } stamp(b.id); closeSheet(); calM = 0; render(false); pourMore(b.id); const e = $(`[data-v="${day(new Date())}"] em`); if (e && !still.matches) e.animate([{ transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 480, easing: EASE }); },
+});
+// 快速記完，補上店家、冷熱、評分、價錢、心得；不填也已經存好了
+let pm = null;
+function pourMore(id) {
+  const b = db.brews.find(x => x.id === id); if (!b) return; pm = { id, rating: 0, hot: '' };
+  openSheet(`<div class="sb rs"><h1>${esc(b.drink)}　<span class="num">${esc(b.size)}</span></h1><p class="mute">已經記下了。想補充的再填，不填也可以。</p>
+  <label class="f"><span>店家</span><input id="pm-shop" list="pm-shops" maxlength="60" autocomplete="off" placeholder="—"><datalist id="pm-shops">${past('shop').map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+  <div class="lab" style="margin-top:14px">冷熱</div><div class="chips">${['熱', '冰', '去冰', '溫'].map(x => `<button data-a="pmHot" data-v="${x}">${x}</button>`).join('')}</div>
+  <div class="lab" style="margin-top:14px">評分</div><div class="r5 bigr">${[1, 2, 3, 4, 5].map(i => `<button data-a="pmRate" data-v="${i}" aria-label="${i} 分">${i}</button>`).join('')}</div>
+  <label class="f"><span>價錢</span><input id="pm-price" inputmode="decimal" placeholder="—"></label>
+  <label class="f full"><span>心得</span><textarea id="pm-notes" placeholder="喝起來如何？"></textarea></label>
+  <button class="pri" style="width:100%;margin-top:16px" data-a="pmSave">存好了</button><div class="row" style="margin-top:8px"><button class="link" style="flex:1" data-a="closeSheet">不用了</button><button class="link" style="flex:1" data-a="pmFull">打開完整表單</button></div></div>`);
+}
+Object.assign(A, {
+  pmHot(v) { pm.hot = pm.hot === v ? '' : v; document.querySelectorAll('[data-a=pmHot]').forEach(e => e.classList.toggle('on', e.dataset.v === pm.hot)); },
+  pmRate(v) { pm.rating = pm.rating === +v ? 0 : +v; document.querySelectorAll('[data-a=pmRate]').forEach(e => e.classList.toggle('on', +e.dataset.v <= pm.rating)); if (pm.rating === 5 && typeof quake === "function") quake(2); },
+  pmSave() {
+    const b = db.brews.find(x => x.id === pm?.id); if (!b) return closeSheet(); const o = { ...b }, s = $('#pm-shop').value.trim().slice(0, 60), p = $('#pm-price').value.trim(), n = $('#pm-notes').value.trim();
+    if (s) b.shop = s; if (pm.hot) b.hot = pm.hot; if (pm.rating) b.rating = pm.rating; if (p) b.price = p; if (n) b.notes = n;
+    if (!save()) { Object.assign(b, o); return; } closeSheet(); render(false); toast('已儲存');
+  },
+  pmFull() { const id = pm?.id; closeSheet(); if (!id) return; go('brew', id); setTimeout(() => A.editBrew(), 50); },
 });
 { // 按住倒咖啡
   let t0 = 0, raf; const el = () => $('.cupb'); const set = ml => { const c = el(); if (!c) return; c.firstChild.style.transform = `scale(${Math.sqrt(ml / 500)})`; c.lastChild.textContent = ml ? ml + ' ml' : '按住'; c.classList.toggle('dark2', ml > 110); };

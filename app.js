@@ -206,13 +206,13 @@ const proc = t => PROC.find(([e]) => e.test(t || ''))?.[1] || '';
 const textOf = h => new DOMParser().parseFromString(String(h || ''), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 function grams(t) { const m = /([\d.]+)\s*(kg|g|oz|lbs?)\b/i.exec(t || ''); return m ? Math.round(m[1] * { kg: 1000, g: 1, oz: 28.35, lb: 453.6, lbs: 453.6 }[m[2].toLowerCase()]) : null; }
 function toCard(p, host) {
-  const tags = Array.isArray(p.tags) ? p.tags : [], vs = (p.variants || []).filter(v => grams(v.title) && num(v.price) > 0), kind = `${p.product_type} ${tags.join(' ')}`;
+  const tags = Array.isArray(p.tags) ? p.tags : [], old = host === 'www.seycoffee.com' && /^\d{4} .+ - /.test(p.title || ''), vs0 = (p.variants || []).filter(v => grams(v.title) && num(v.price) > 0), vs = vs0.length || !old ? vs0 : (p.variants || []).filter(v => num(v.price) > 0), kind = `${p.product_type} ${tags.join(' ')}`;
   if (!vs.length || typeof p.handle !== 'string' || /white-label|utility-sku|archived|wholesale coffee/i.test(kind) || /cafes? only|^SNSC |cometeer|subscription|gift ?card|instant|sample set/i.test(p.title) || (p.product_type && !/coffee|kaffe|caf|咖啡|豆|bean/i.test(kind))) return null;
   const on = vs.filter(x => x.available), bagSize = a => a.find(x => grams(x.title) >= 90 && grams(x.title) <= 600), v = bagSize(on) || bagSize(vs) || on[0] || vs[0], m = /^(?:\d{4} )?(.+?)(?:; (.+?))? - ([^-]+)$/.exec(p.title), tg = k => tags.filter(t => t.startsWith(k + ':')).map(t => t.slice(k.length + 1).trim());
   const og = host === 'www.seycoffee.com' && m ? [m[3].trim()] : tg('origin').length ? tg('origin') : Object.keys(CN).filter(c => p.title.includes(c));
   const body = textOf(p.body_html), n = /in the cup,? we find ([^.]+)\./i.exec(body), sey = host === 'www.seycoffee.com' && m;
   return { name: sey ? [m[1], m[2]?.split(',')[0]].filter(Boolean).join(' ') : String(p.title), producer: sey ? m[1] : '', farm: sey ? m[2] || '' : '', roaster: shopInfo(host)[1], origin: og.map(c => CN[c] || c).join('、'), process: proc([...tg('process'), p.title].join(' ')), decaf: /decaf/i.test(p.title + ' ' + tg('caffeine').join()),
-    flavor: n ? n[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && x.length < 48).slice(0, 6).join('、') : '', weight: String(grams(v.title)), list: `${shopInfo(host)[3]} ${v.price}`.trim(), img: okImg(p.images?.[0]?.src) ? p.images[0].src : '', src: `https://${host}/products/${encodeURIComponent(p.handle)}`, live: vs.some(x => x.available) };
+    flavor: n ? n[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(x => x && x.length < 48).slice(0, 6).join('、') : '', weight: grams(v.title) ? String(grams(v.title)) : '', year: /^(\d{4}) /.exec(p.title || '')?.[1] || '', list: `${shopInfo(host)[3]} ${v.price}`.trim(), img: okImg(p.images?.[0]?.src) ? p.images[0].src : '', src: `https://${host}/products/${encodeURIComponent(p.handle)}`, live: vs.some(x => x.available) };
 }
 const catalog = {}; let shopQ = '', shopAll = false;
 const getWeb = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const q = await fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: c.signal }); if (!q.ok) throw Error(q.status); return await q.text(); } finally { clearTimeout(t); } };
@@ -224,6 +224,8 @@ async function loadShop(h) {
   } catch { c.err = navigator.onLine === false ? '目前沒有網路。' : '讀不到這家的豆單。可能不是 Shopify 商店，或網站不允許讀取。'; }
   c.busy = false; if (view.p === 'shop' && view.id === h) { const l = $('#cards'); if (l) { l.innerHTML = cardsHtml(); enter(l); } }
 }
+async function loadAll(h) { const c = catalog[h]; for (let i = 0; i < 12 && (!c || c.more) && !catalog[h]?.err; i++) { if (catalog[h]?.busy) return; await loadShop(h); if (!catalog[h].more) break; } }
+const wantAll = () => (shopAll || shopQ.trim()) && view.p === 'shop' && catalog[view.id]?.more && loadAll(view.id);
 function shopsPage() {
   const hs = [...SHOPS.map(x => x[0]), ...(db.shops || []).filter(okHost)];
   return `<button class="link" data-go="beans">‹ 豆子</button><h1>逛烘豆商</h1><div class="shops">${hs.map(h => { const x = shopInfo(h); return `<button class="shop" data-go="shop" data-id="${esc(h)}" style="${art(x[4], h)}"><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`; }).join('')}</div>
@@ -231,12 +233,12 @@ function shopsPage() {
 }
 function cardsHtml() {
   const c = catalog[view.id]; if (!c || (c.busy && !c.items.length)) return '<div class="shelf">' + '<i class="bag skel"></i>'.repeat(6) + '</div>';
-  const q = shopQ.trim().toLowerCase(), all = c.items.map((x, i) => [x, i]).filter(([x]) => (shopAll || q || x.live) && (!q || [x.name, x.farm, x.origin, x.flavor, x.process].join(' ').toLowerCase().includes(q)));
-  return `${all.length ? `<div class="shelf">${all.slice(0, 80).map(([x, i]) => `<button class="bag ${x.img ? 'pic' : ''}" data-a="openCard" data-v="${i}" style="${art([], x.name)}">${x.img ? pic(x.img) : ''}<span class="bt"><small>${esc([x.origin, x.process].filter(Boolean).join('　'))}</small><b>${esc(x.name)}</b><small>${db.beans.some(n => n.src === x.src && !n.done) ? '✓ 已加入' : x.live ? esc(x.list) : '已售完'}</small></span></button>`).join('')}</div>` : `<p class="mute empty">${c.err ? esc(c.err) : '沒有符合的豆子。'}</p>`}${c.err && c.items.length ? `<p class="mute empty">${esc(c.err)}</p>` : ''}${c.busy ? '<p class="mute empty">讀取中…</p>' : c.more ? `<button style="width:100%;margin-top:18px" data-a="moreShop">${c.err ? '再試一次' : '載入更早的豆子'}</button>` : ''}`;
+  const q = shopQ.trim().toLowerCase(), all = c.items.map((x, i) => [x, i]).filter(([x]) => (shopAll || q || x.live) && (!q || [x.name, x.farm, x.origin, x.flavor, x.process, x.year].join(' ').toLowerCase().includes(q)));
+  return `${all.length ? `<div class="shelf">${all.slice(0, 80).map(([x, i]) => `<button class="bag ${x.img ? 'pic' : ''}" data-a="openCard" data-v="${i}" style="${art([], x.name)}">${x.img ? pic(x.img) : ''}<span class="bt"><small>${esc([x.year, x.origin, x.process].filter(Boolean).join('　'))}</small><b>${esc(x.name)}</b><small>${db.beans.some(n => n.src === x.src && !n.done) ? '✓ 已加入' : x.live ? esc(x.list) : '已售完'}</small></span></button>`).join('')}</div>` : `<p class="mute empty">${c.err ? esc(c.err) : c.busy ? '' : '沒有符合的豆子。'}</p>`}${all.length > 80 ? `<p class="mute empty">找到 ${all.length} 支，先列出 80 支。輸入名字、產地或年份可以縮小範圍。</p>` : ''}${c.err && c.items.length ? `<p class="mute empty">${esc(c.err)}</p>` : ''}${c.busy ? `<p class="mute empty">${shopAll || shopQ.trim() ? `讀取歷年豆單中，已讀 ${c.items.length} 支…` : '讀取中…'}</p>` : c.more ? `<button style="width:100%;margin-top:18px" data-a="moreShop">${c.err ? '再試一次' : '載入更早的豆子'}</button>` : ''}`;
 }
 function shopPage() {
   const x = shopInfo(view.id); if (!catalog[view.id]) loadShop(view.id);
-  return `<div class="row between"><button class="link" data-go="shops">‹ 烘豆商</button>${(db.shops || []).includes(view.id) ? '<button class="link bad" data-a="delShop">移除</button>' : ''}</div><h1>${esc(x[1])}</h1><input id="sq" class="pill" type="search" placeholder="搜尋生產者、產地、風味" aria-label="搜尋豆子" value="${esc(shopQ)}"><div class="chips"><button data-a="shopAll" data-v="" class="${shopAll ? '' : 'on'}">販售中</button><button data-a="shopAll" data-v="1" class="${shopAll ? 'on' : ''}">含已售完</button></div><div id="cards">${cardsHtml()}</div>`;
+  return `<div class="row between"><button class="link" data-go="shops">‹ 烘豆商</button>${(db.shops || []).includes(view.id) ? '<button class="link bad" data-a="delShop">移除</button>' : ''}</div><h1>${esc(x[1])}</h1><input id="sq" class="pill" type="search" placeholder="搜尋生產者、產地、風味、年份" aria-label="搜尋豆子" value="${esc(shopQ)}"><div class="chips"><button data-a="shopAll" data-v="" class="${shopAll ? '' : 'on'}">販售中</button><button data-a="shopAll" data-v="1" class="${shopAll ? 'on' : ''}">歷年豆單</button></div><div id="cards">${cardsHtml()}</div>`;
 }
 // 從商品頁抓品種、產區、海拔、採收期等事實欄位（不複製介紹文字）
 function readDetail(html, x) {
@@ -250,7 +252,7 @@ function readDetail(html, x) {
 }
 const notes = t => (t || '').split(/[、,，]\s*/).filter(Boolean);
 function beanCard(n, foot, wait) {
-  const l = n.id ? left(n) : null, rows = [['產區', n.region], ['生產者', n.producer], ['莊園', n.farm], ['品種', n.variety], ['海拔', n.altitude], ['處理法', n.process], ['採收期', n.harvest], ['烘焙度', n.roast], ['烘焙日', n.roastDate && `${n.roastDate}（第 ${age(n.roastDate)} 天）`], ['重量', n.weight && n.weight + ' g'], ['剩餘', l != null && rd(l) + ' g'], ['官網售價', n.list], ['備註', n.notes]].filter(x => x[1]);
+  const l = n.id ? left(n) : null, rows = [['年份', n.year], ['產區', n.region], ['生產者', n.producer], ['莊園', n.farm], ['品種', n.variety], ['海拔', n.altitude], ['處理法', n.process], ['採收期', n.harvest], ['烘焙度', n.roast], ['烘焙日', n.roastDate && `${n.roastDate}（第 ${age(n.roastDate)} 天）`], ['重量', n.weight && n.weight + ' g'], ['剩餘', l != null && rd(l) + ' g'], ['官網售價', n.list], ['備註', n.notes]].filter(x => x[1]);
   return `<div class="face" style="${art([], n.name)}">${okImg(n.img) ? pic(n.img) : ''}</div><div class="sb"><p class="mute">${esc([n.roaster, n.origin].filter(Boolean).join('　'))}</p><h1>${esc(n.name)}</h1>${notes(n.flavor).length ? `<div class="tags">${notes(n.flavor).map(x => `<span><i style="background:${noteColor(x)}"></i>${esc(x)}</span>`).join('')}</div>` : ''}<dl class="num">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${wait ? '<p class="mute">正在讀取品種、海拔…</p>' : ''}${foot}</div>`;
 }
 let back = null;
@@ -352,7 +354,7 @@ const A = {
     if (!save()) { db.beans = prev; return; } closeSheet(); const l = $('#cards'); if (l) l.innerHTML = cardsHtml(); toast('已加進我的豆子');
   },
   moreShop() { const c = catalog[view.id]; if (c) c.more = true; const t = loadShop(view.id); $('#cards').innerHTML = cardsHtml(); return t; },
-  shopAll(v) { shopAll = !!v; render(false); enter($('#cards')); },
+  shopAll(v) { shopAll = !!v; render(false); enter($('#cards')); wantAll(); },
   addShop() {
     let h = $('#host').value.trim().toLowerCase(); try { h = new URL(/^https?:\/\//.test(h) ? h : 'https://' + h).hostname; } catch { h = ''; }
     if (!okHost(h)) return toast('請輸入正確的網址');
@@ -392,7 +394,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet()
 }
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset; if (t.type === 'range') fillRange(t);
-  if (t.id === 'sq') { shopQ = t.value; $('#cards').innerHTML = cardsHtml(); return; }
+  if (t.id === 'sq') { shopQ = t.value; $('#cards').innerHTML = cardsHtml(); wantAll(); return; }
   if (t.id === 'q') { query = t.value; $('#list').innerHTML = listHtml(); return; }
   if (!draft || view.p !== 'form') return; const o = draft.o;
   if (d.k) setP(o, d.k, t.type === 'checkbox' ? t.checked : t.value);

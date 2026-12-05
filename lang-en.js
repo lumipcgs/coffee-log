@@ -896,4 +896,11 @@ v{} 已經是最新版|v{} is the latest
 還有杯子沒選|Some cups are not set
 有兩杯選了同一支|Two cups have the same coffee
 盲測連連看：杯底寫豆名後打亂，杯子貼 A、B…。每個人邊喝邊選「這杯是哪支？」，最後按「公布結果」翻杯底對答案。|Blind match-up: write names under the cups, shuffle, label them A, B… Everyone picks “Which coffee is this?” while tasting, then tap “Reveal results” and flip the cups to check.
+{} 猜 {}|{} guessed {}
+猜 {}|guessed {}
+－ 沒猜|－ no guess
+正解 {}|Answer: {}
+你猜這杯是|Your guess
+✓ 猜對了|✓ Correct
+✗ 正解 {}|✗ Answer: {}
 `);

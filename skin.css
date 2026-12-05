@@ -100,3 +100,5 @@ button.pri.big1{width:100%;min-height:64px;font-size:19px;margin:24px 0 16px}.hi
 .pick1{margin-top:12px}.pick1 .f{align-items:center}.pick1 .lt{font-size:24px;font-weight:700}.pick1 select{flex:1;min-width:0;min-height:52px;font-size:17px}
 .mrow{padding:10px 0;border-bottom:1px solid var(--line)}.mrow p{margin:4px 0 0}
 select.dup{outline:2px solid #d0211a}.dial+.card select.pill{width:100%;min-height:52px}
+.mrow>summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:17px}.mrow>summary:after{margin-left:12px}.ans1{display:grid;grid-template-columns:32px 1fr;margin:4px 0 8px}.ans1 dt,.ans1 dd{margin:0;padding:8px 0;border-top:1px solid var(--line)}.ans1 dt{font-weight:700}.ans1 small{display:block;color:var(--mute)}
+.mrow>summary>b:first-child{flex:1}.ans1 dd{text-align:left!important;font-weight:400}.ans1 dt{color:var(--ink)}

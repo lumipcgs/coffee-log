@@ -903,4 +903,5 @@ v{} 已經是最新版|v{} is the latest
 你猜這杯是|Your guess
 ✓ 猜對了|✓ Correct
 ✗ 正解 {}|✗ Answer: {}
+你的答案|Your answers
 `);

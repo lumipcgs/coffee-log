@@ -53,7 +53,7 @@ function takeScore(c, o) {
 }
 // 改了樣品數或盲測，告訴已加入的朋友；之後才掃 QR 碼的人也會收到
 const sendSetup = c => okKey(c.key) && publish(c.key, { k: 'setup', ts: Date.now(), n: c.samples.length, names: c.blind ? 0 : c.samples.map(x => x.name), pool: c.blind ? poolOf(c) : 0 }).catch(() => toast('還沒通知朋友，請確認網路'));
-const sendResults = c => okKey(c.key) && publish(c.key, { k: 'open', ts: Date.now(), r: stats(c).filter(x => x.avg != null).map(x => [x.i, sampleName(c, x.i), rd(x.avg, 2), x.fl.slice(0, 3).map(f => f[0])]), ...(c.blind ? { m: c.tasters.filter(t => t.g?.some(Boolean)).map(t => [t.name, hits(t, c), c.samples.filter(x => x.name).length]).sort((a, b) => b[1] - a[1]) } : {}) }).catch(() => toast('結果還沒傳給大家，請確認網路'));
+const sendResults = c => okKey(c.key) && publish(c.key, { k: 'open', ts: Date.now(), r: stats(c).filter(x => x.avg != null).map(x => [x.i, sampleName(c, x.i), rd(x.avg, 2), x.fl.slice(0, 3).map(f => f[0])]), ...(c.blind ? { a: c.samples.map(x => x.name), m: c.tasters.filter(t => t.g?.some(Boolean)).map(t => [t.name, hits(t, c), c.samples.filter(x => x.name).length]).sort((a, b) => b[1] - a[1]) } : {}) }).catch(() => toast('結果還沒傳給大家，請確認網路'));
 /* 受邀者 */
 const sendState = g => g.sentTs && g.sentTs >= (g.ts || 0) ? '✓ 已送出' : g.err ? '還沒送出，恢復網路後會自動重試' : '送出中…';
 const showSent = g => { const e = $('#sent'); if (e) e.textContent = sendState(g); };
@@ -72,12 +72,18 @@ function takeOpen(g, o) {
   if (o?.k !== 'open' || !Array.isArray(o.r) || !Number.isFinite(o.ts) || o.ts <= (g.openTs || 0)) return;
   g.openTs = o.ts; g.r = o.r.slice(0, 12).filter(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < g.n && typeof x[2] === 'number' && x[2] >= 0 && x[2] <= 10).map(x => [x[0], str(x[1], 60), x[2], (Array.isArray(x[3]) ? x[3] : []).slice(0, 3).map(f => str(f, 20))]);
   g.m = Array.isArray(o.m) ? o.m.slice(0, 40).filter(x => Array.isArray(x) && Number.isInteger(x[1]) && Number.isInteger(x[2])).map(x => [str(x[0], 20), x[1], x[2]]) : null;
-  put(GKEY, guests); if (view.p === 'wait' && view.id === g.id) morph(() => { render(); enter($('#app')); });
+  g.ans = Array.isArray(o.a) ? o.a.slice(0, g.n).map(x => str(x, 60)) : null;
+  put(GKEY, guests); if (['wait', 'join'].includes(view.p) && view.id === g.id && g.t.name) { view = { p: 'wait', id: g.id }; morph(() => { render(); enter($('#app')); }); }
+}
+const truthOf = (g, i) => g.ans?.[i] || g.r?.find(x => x[0] === i)?.[1] || '';
+function myAns(g) {
+  const G = g.t.g || []; if (!G.some(Boolean)) return ''; const rows = Array.from({ length: g.n }, (_, i) => [i, G[i], truthOf(g, i)]), k = rows.filter(([, a, t]) => a && t && a === t).length, n = rows.filter(([, , t]) => t).length;
+  return `<div class="card"><div class="row between"><h2>你的答案</h2><b class="num">${k} / ${n}${n && k === n ? '　全對' : ''}</b></div><dl class="ans1">${rows.map(([i, a, t]) => `<dt>${L(i)}</dt><dd>${a ? `${a === t ? '✓' : t ? '✗' : ''} 猜 ${esc(a)}` : '－ 沒猜'}${a && t && a !== t ? `<small>正解 ${esc(t)}</small>` : !a && t ? `<small>正解 ${esc(t)}</small>` : ''}</dd>`).join('')}</dl></div>`;
 }
 function waitPage() {
   const g = guests[view.id]; if (!g) return joinPage();
   const hd = t => `<header class="hero cuphero" style="${art([], g.id)}"><div class="ht"><p>${esc(g.title)}</p><h1>${t}</h1></div></header>`;
-  if (g.r) { const hi = 10, lo = 0; return hd('結果公布') + `<div class="card" style="border:0"><h2>名次</h2>${g.r.map(([i, n, a, f]) => `<div class="rank"><div class="row between"><span><b class="lt">${L(i)}</b> ${esc(n)}</span><b class="num sc">${a.toFixed(1)}</b></div><div class="hb" style="width:${Math.max(6, (a - lo) / (hi - lo || 1) * 100)}%"></div><p class="mute">${esc([cupTotal(g.t.s[i]) != null && '你給 ' + cupTotal(g.t.s[i]).toFixed(1), g.t.g?.[i] && (g.t.g[i] === n ? '你連對了' : '你連成 ' + g.t.g[i]), ...f].filter(Boolean).join('　'))}</p></div>`).join('')}</div>${g.m?.length ? `<div class="card"><h2>連連看</h2>${g.m.map(([n, k, t]) => `<div class="row between mrow"><b>${esc(n)}</b><b class="num">${k} / ${t}${k === t ? '　全對' : ''}</b></div>`).join('')}</div>` : ''}`; }
+  if (g.r) { const hi = 10, lo = 0; return hd('結果公布') + `<div class="card" style="border:0"><h2>名次</h2>${g.r.map(([i, n, a, f]) => `<div class="rank"><div class="row between"><span><b class="lt">${L(i)}</b> ${esc(n)}</span><b class="num sc">${a.toFixed(1)}</b></div><div class="hb" style="width:${Math.max(6, (a - lo) / (hi - lo || 1) * 100)}%"></div><p class="mute">${esc([cupTotal(g.t.s[i]) != null && '你給 ' + cupTotal(g.t.s[i]).toFixed(1), g.t.g?.[i] && (g.t.g[i] === n ? '你連對了' : '你連成 ' + g.t.g[i]), ...f].filter(Boolean).join('　'))}</p></div>`).join('')}</div>${myAns(g)}${g.m?.length ? `<div class="card"><h2>連連看</h2>${g.m.map(([n, k, t]) => `<div class="row between mrow"><b>${esc(n)}</b><b class="num">${k} / ${t}${k === t ? '　全對' : ''}</b></div>`).join('')}</div>` : ''}`; }
   return hd('評分完成') + `<div class="card" style="border:0"><p id="sent" style="font-weight:600" role="status">${sendState(g)}</p><p class="mute">主辦人公布後，結果會自動出現在這裡。</p>${doneCount(g.t) < g.n ? `<button class="pri" style="width:100%;margin-bottom:10px" data-a="cupGoOn">還有 ${g.n - doneCount(g.t)} 支沒評，繼續</button>` : ''}<button style="width:100%" data-a="cupEdit">修改評分</button>${g.err ? '<button style="width:100%;margin-top:10px" data-a="cupResend">再送一次</button>' : ''}<button class="link" style="width:100%" data-a="cupCode">沒有網路？改用評分碼</button></div>`;
 }
 PAGES.wait = waitPage;

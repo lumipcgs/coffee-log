@@ -26,7 +26,7 @@ const cleanTaster = (t, n) => ({ id: str(t.id, 24) || uid(), name: str(t.name, 2
 function cleanCup(c) {
   if (!c || typeof c.id !== 'string' || typeof c.at !== 'string' || !Array.isArray(c.samples)) return null;
   const samples = c.samples.slice(0, 12).map(x => ({ name: str(x?.name, 60), beanId: str(x?.beanId, 24) })); if (!samples.length) return null;
-  return { id: c.id.slice(0, 24), title: str(c.title, 40), at: c.at.slice(0, 16), blind: !!c.blind, open: !!c.open, ...(okKey(c.key) ? { key: c.key } : {}), ...(Array.isArray(c.gone) ? { gone: c.gone.filter(x => typeof x === 'string').slice(0, 200) } : {}), samples, tasters: (Array.isArray(c.tasters) ? c.tasters : []).filter(Boolean).slice(0, 40).map(t => cleanTaster(t, samples.length)) };
+  return { id: c.id.slice(0, 24), title: str(c.title, 40), at: c.at.slice(0, 16), blind: !!c.blind, ...(c.mix ? { mix: true } : {}), open: !!c.open, ...(okKey(c.key) ? { key: c.key } : {}), ...(Array.isArray(c.gone) ? { gone: c.gone.filter(x => typeof x === 'string').slice(0, 200) } : {}), samples, tasters: (Array.isArray(c.tasters) ? c.tasters : []).filter(Boolean).slice(0, 40).map(t => cleanTaster(t, samples.length)) };
 }
 const sampleName = (c, i) => (!c.blind || c.open) && c.samples[i].name || `樣品 ${L(i)}`;
 const doneCount = t => t.s.filter(cupDone).length;
@@ -65,9 +65,9 @@ function cupsPage() {
   ${[...cups()].sort((a, b) => b.at.localeCompare(a.at)).map(c => `<button class="shop" style="${cupArt(c)};width:100%;margin-bottom:14px" data-go="cup" data-id="${esc(c.id)}"><span><b>${esc(c.title)}</b><small class="num">${esc(c.at.slice(0, 10))}　${c.samples.length} 支豆子　${c.tasters.length} 人${c.open ? '　已公布' : ''}</small></span></button>`).join('') || '<p class="mute empty">約朋友一起盲測幾支豆子，各自評分，最後一起看名次。</p>'}`;
 }
 function cupNewPage() {
-  const d = cupDraft ??= { title: '', blind: true, samples: ['', '', ''], people: '' };
+  const d = cupDraft ??= { title: '', blind: true, mix: false, samples: ['', '', ''], people: '' };
   return `<div class="row between bar"><button class="link" data-go="cups">取消</button><button class="pri" data-a="cupCreate">建立</button></div><h1>開一場杯測</h1>
-  <div class="card grid">${`<label class="f"><span>名稱</span><input data-q="title" maxlength="40" placeholder="週末杯測" value="${esc(d.title)}"></label>`}<label class="f"><span>盲測（公布前不顯示豆名）</span><input type="checkbox" data-q="blind" ${d.blind ? 'checked' : ''} style="margin-left:auto;flex:none"></label></div>
+  <div class="card grid">${`<label class="f"><span>名稱</span><input data-q="title" maxlength="40" placeholder="週末杯測" value="${esc(d.title)}"></label>`}<label class="f"><span>盲測（公布前不顯示豆名）</span><input type="checkbox" data-q="blind" ${d.blind ? 'checked' : ''} style="margin-left:auto;flex:none"></label><label class="f"><span style="min-width:0;flex:1">打亂 A、B 順序<small class="mute" style="display:block">自己也要盲測時打開，請別人照指示倒杯</small></span><input type="checkbox" data-q="mix" ${d.mix ? 'checked' : ''} style="margin-left:auto;flex:none"></label></div>
   <div class="card grid"><h2>樣品</h2>${d.samples.map((x, i) => `<label class="f"><span><b class="lt">${L(i)}</b></span><input data-qs="${i}" maxlength="60" list="cup-beans" placeholder="豆子名稱" value="${esc(x)}">${d.samples.length > 1 ? `<button data-a="cupRm" data-v="${i}" class="mini" aria-label="移除樣品 ${L(i)}">✕</button>` : ''}</label>`).join('')}<datalist id="cup-beans">${db.beans.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist>${d.samples.length < 12 ? '<button data-a="cupAdd" style="width:100%;margin-top:14px">＋ 加一支</button>' : ''}</div>
   <div class="card"><h2>用這支手機評分的人</h2><p class="mute">用頓號或逗號分開。用自己手機的人不用填，建立後再邀請。</p><input class="pill" data-q="people" placeholder="小昕、小瑋、小姜" value="${esc(d.people)}"></div>`;
 }
@@ -78,6 +78,7 @@ function cupPage() {
   <div class="card" style="border:0"><h2>評分的人</h2><div id="people">${peopleHtml(c)}</div>
   <div class="row" style="margin-top:14px"><input id="tname" class="pill" maxlength="20" placeholder="名字" aria-label="名字"><button data-a="cupAddTaster" style="flex:none">加人</button></div></div>
   <div class="card"><h2>邀請朋友</h2><p class="mute">朋友掃 QR 碼就能評分，送出後自動出現在這裡。</p><button class="pri" style="width:100%" data-a="cupInvite">顯示 QR 碼</button>${okKey(c.key) ? `<p class="mute" id="live" role="status" style="text-align:center;margin-top:10px">${liveText()}</p>` : ''}<button class="link" style="width:100%" data-a="cupPaste">沒有網路？貼上評分碼</button></div>
+  ${c.open ? '' : `<div class="card"><h2>豆子</h2><label class="f"><span>盲測（公布前不顯示豆名）</span><input type="checkbox" id="cupblind" ${c.blind ? 'checked' : ''} style="margin-left:auto;flex:none"></label><div class="row" style="margin-top:14px">${c.blind ? '<button style="flex:1" data-a="cupPour">倒杯對照</button>' : ''}${c.samples.length < 12 ? '<button style="flex:1" data-a="cupMore">＋ 補加豆子</button>' : ''}</div></div>`}
   ${c.open ? `<div id="results">${results(c)}</div>` : `<div class="card"><button class="pri" style="width:100%" data-a="cupOpen">公布結果</button><p class="mute" style="text-align:center;margin-top:10px">公布前不會顯示任何人的分數${c.blind ? '和豆名' : ''}。</p></div>`}
   <button class="bad" style="width:100%;margin-top:8px" data-a="cupDel">刪除這場杯測</button>`;
 }
@@ -138,8 +139,9 @@ Object.assign(A, {
   cupAdd() { cupDraft.samples.push(''); render(false); },
   cupRm(v) { cupDraft.samples.splice(+v, 1); render(false); },
   cupCreate() {
-    const d = cupDraft, c = cleanCup({ id: uid(), title: d.title.trim() || '週末杯測', at: now(), blind: d.blind, samples: d.samples.map(n => ({ name: n.trim(), beanId: db.beans.find(b => b.name === n.trim())?.id || '' })), tasters: [...new Set(d.people.split(/[、,，\s]+/).filter(Boolean))].map(name => ({ id: uid(), name })) });
-    cups().push(c); if (!save()) { cups().pop(); return; } cupDraft = null; go('cup', c.id);
+    const d = cupDraft, ss = d.samples.map(n => ({ name: n.trim(), beanId: db.beans.find(b => b.name === n.trim())?.id || '' })); if (d.mix) for (let i = ss.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ss[i], ss[j]] = [ss[j], ss[i]]; }
+    const c = cleanCup({ id: uid(), title: d.title.trim() || '週末杯測', at: now(), blind: d.blind, mix: !!d.mix, samples: ss, tasters: [...new Set(d.people.split(/[、,，\s]+/).filter(Boolean))].map(name => ({ id: uid(), name })) });
+    cups().push(c); if (!save()) { cups().pop(); return; } cupDraft = null; go('cup', c.id); if (c.mix && c.blind) setTimeout(() => A.cupPour(), 400);
   },
   cupAddTaster() { const c = cupOf(view.id), name = $('#tname').value.trim(); if (!name) return toast('請填名字'); c.tasters.push(cleanTaster({ id: uid(), name }, c.samples.length)); save(); render(false); },
   cupRmTaster(v) { const c = cupOf(view.id), t = c.tasters.find(x => x.id === v); if (!confirm(`移除 ${t.name} 和所有評分？`)) return; c.tasters = c.tasters.filter(x => x !== t); (c.gone ??= []).push(v); save(); render(false); },
@@ -155,11 +157,19 @@ Object.assign(A, {
   cupTake() { const c = cupOf(view.id), q = takeCodes($('#codes').value, c); if (!q.n) return toast(q.other ? '這是別場杯測的評分碼' : '找不到有效的評分碼'); save(); closeSheet(); render(false); toast(`已加入 ${q.n} 人${q.other + q.bad ? `，${q.other + q.bad} 筆無法加入` : ''}`); },
   cupOpen() { const c = cupOf(view.id), m = c.tasters.filter(t => doneCount(t) < c.samples.length).length; if (!confirm(m ? `還有 ${m} 人沒評完，仍要公布嗎？` : '公布結果？')) return; c.open = true; save(); sendResults(c); document.documentElement.dataset.nav = 'tab'; morph(() => { render(false); enter($('#app')); }); },
   cupShare() { const c = cupOf(view.id); return shareText(`${c.title}　${c.at.slice(0, 10)}\n` + stats(c).filter(x => x.avg != null).map((x, i) => `${i + 1}. ${L(x.i)} ${sampleName(c, x.i)}　${x.avg.toFixed(1)}${x.fl.length ? '　' + x.fl.slice(0, 3).map(f => f[0]).join('、') : ''}`).join('\n')); },
+  cupPour() { const c = cupOf(view.id); sheetBox(`<h1>倒杯對照</h1><p class="mute">給倒咖啡的人看。照這張表在杯子貼上字母，要盲測的人先別看。</p><dl class="num pour1">${c.samples.map((x, i) => `<dt>${L(i)}</dt><dd>${esc(x.name || '（沒填名字）')}</dd>`).join('')}</dl><button class="pri" style="width:100%;margin-top:16px" data-a="closeSheet">倒好了，收起來</button>`); },
+  cupMore() { const c = cupOf(view.id); sheetBox(`<h1>補加豆子</h1><p class="mute">會成為樣品 ${L(c.samples.length)}。已經評過的分數不受影響，用 QR 碼加入的朋友會自動多一支可以評。</p><input id="more1" class="pill" maxlength="60" list="cup-beans2" placeholder="豆子名稱" aria-label="豆子名稱"><datalist id="cup-beans2">${db.beans.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist><button class="pri" style="width:100%;margin-top:14px" data-a="cupMoreAdd">加入</button>`); $('#more1').focus(); },
+  cupMoreAdd() {
+    const c = cupOf(view.id), n = $('#more1').value.trim(); if (c.samples.length >= 12) return toast('最多 12 支'); if (!n && !confirm('沒填名字，仍要加入嗎？')) return;
+    c.samples.push({ name: n.slice(0, 60), beanId: db.beans.find(b => b.name === n)?.id || '' }); c.tasters.forEach(t => t.s.push(cleanScore({}))); if (!save()) { c.samples.pop(); c.tasters.forEach(t => t.s.pop()); return; }
+    closeSheet(); sendSetup(c); render(false); toast(`已加入樣品 ${L(c.samples.length - 1)}`);
+  },
   cupDel() { if (!confirm('確定刪除這場杯測和所有評分？無法復原。')) return; db.cups = cups().filter(c => c.id !== view.id); save(); go('cups'); },
   cupJoin() { const n = $('#gname').value.trim(), g = guests[view.id]; if (!n) return toast('請填名字'); g.t.name = n.slice(0, 20); g.ts = Date.now(); put(GKEY, guests); sendScore(g, true); scoreAt = 0; document.documentElement.dataset.nav = 'push'; morph(() => render()); },
   cupSend() { const g = guests[view.id], m = g.n - doneCount(g.t); if (m && !confirm(`還有 ${m} 支沒評完，仍要交出嗎？`)) return; sendScore(g, true); go('wait', view.id); },
   cupShareCode() { return shareText(myCode(guests[view.id])); },
 });
+document.addEventListener('change', e => { if (e.target.id !== 'cupblind') return; const c = cupOf(view.id); if (!c || c.open) return; c.blind = e.target.checked; save(); sendSetup(c); render(false); toast(c.blind ? '已改成盲測' : '已改成不盲測'); });
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (cupDraft && d.q) cupDraft[d.q] = t.type === 'checkbox' ? t.checked : t.value;

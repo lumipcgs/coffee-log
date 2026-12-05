@@ -850,4 +850,24 @@ v{} 已經是最新版|v{} is the latest
 專業模式|Pro mode
 沖煮台和所有欄位直接攤開|Show the brew bar and every field
 計時、沖煮台和風味在「更多」。想全部攤開，到設定打開「專業模式」。|Timer, brew bar and flavors are under “More”. Turn on Pro mode in Settings to show everything.
+打亂 A、B 順序|Shuffle A, B order
+自己也要盲測時打開，請別人照指示倒杯|Turn on if you also taste blind; someone else pours
+倒杯對照|Pour guide
+＋ 補加豆子|＋ Add a coffee
+補加豆子|Add a coffee
+給倒咖啡的人看。照這張表在杯子貼上字母，要盲測的人先別看。|For the person pouring. Label the cups with these letters. Tasters, don’t look.
+（沒填名字）|(no name)
+倒好了，收起來|Poured, hide this
+會成為樣品 {}。已經評過的分數不受影響，用 QR 碼加入的朋友會自動多一支可以評。|It becomes sample {}. Existing scores stay. Friends who joined by QR get it automatically.
+最多 12 支|Up to 12
+沒填名字，仍要加入嗎？|No name. Add it anyway?
+已加入樣品 {}|Added sample {}
+已改成盲測|Now blind
+已改成不盲測|No longer blind
+還沒通知朋友，請確認網路|Friends not notified yet. Check your connection.
+主辦人加了樣品 {}|The host added sample {}
+還有 # 支沒評，繼續|# left to score, continue
+按「公布結果」看名次。盲測在公布前不顯示豆名，公布前都能切換。|Tap “Reveal results” for the ranking. Blind hides names until then, and you can switch it any time before.
+自己也要盲測：開場時打開「打亂 A、B 順序」，請別人看「倒杯對照」倒杯。|To taste blind yourself, turn on “Shuffle A, B order” when you start, and let someone else pour using the “Pour guide”.
+豆子不夠可以按「＋ 補加豆子」，已加入的朋友會自動多一支。|Need more? Tap “＋ Add a coffee”. Friends who joined get it automatically.
 `);

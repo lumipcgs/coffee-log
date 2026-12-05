@@ -112,16 +112,17 @@ function scorePage() {
   return `<div class="row between bar">${guest ? `<b>${esc(z.g.title)}</b>` : `<button class="link" data-go="cup" data-id="${esc(z.c.id)}">‹ 返回</button>`}<span class="mute">${esc(z.t.name)}</span></div>
   <div class="chips scroll tabs">${Array.from({ length: z.n }, (_, j) => `<button data-a="cupTab" data-v="${j}" class="${j === i ? 'on' : ''}">${cupDone(z.t.s[j]) ? '✓ ' : ''}${L(j)}</button>`).join('')}${M ? `<button data-a="cupTab" data-v="${z.n}">連連看</button>` : ''}</div>
   <div class="dial" style="${art([i % 8], i)}"><div><h1>${esc(z.name(i))}</h1><b class="num" id="ctot">${scoreText(x)}</b><span>喜歡程度</span><input type="range" min="0" max="10" step="0.5" data-ca="sc" value="${x.sc ?? 5}" aria-label="喜歡程度"></div></div>
-  <div class="card"><h2>喝起來</h2><p class="mute">選填，點圓點表示強弱。</p>${CA.map(([k, l]) => `<div class="feel" role="group" aria-label="${l}"><span>${l}</span><div>${[1, 2, 3, 4, 5].map(v => `<button data-a="cupFeel" data-v="${k}:${v}" class="${x[k] >= v ? 'on' : ''}" aria-label="${l} ${v}"><i></i></button>`).join('')}</div></div>`).join('')}</div>
+  ${M ? `<div class="card"><h2>這杯是哪支？</h2><p class="mute">猜猜看，最後翻杯底對答案。</p>${guessSel(z, i)}</div>` : ''}<div class="card"><h2>喝起來</h2><p class="mute">選填，點圓點表示強弱。</p>${CA.map(([k, l]) => `<div class="feel" role="group" aria-label="${l}"><span>${l}</span><div>${[1, 2, 3, 4, 5].map(v => `<button data-a="cupFeel" data-v="${k}:${v}" class="${x[k] >= v ? 'on' : ''}" aria-label="${l} ${v}"><i></i></button>`).join('')}</div></div>`).join('')}</div>
   <div class="card"><h2>風味</h2><div class="chips">${[...new Set([...FLAVORS, ...x.fl])].map(f => `<button data-a="cupFl" data-v="${esc(f)}" class="${x.fl.includes(f) ? 'on' : ''}" style="--fc:${fc(f)}"><i></i>${esc(f)}</button>`).join('')}</div><label class="f"><span>筆記</span><textarea data-cn maxlength="400" placeholder="喝到什麼？">${esc(x.n)}</textarea></label></div>
   <button class="pri" style="width:100%" data-a="${last ? (guest ? 'cupSend' : 'cupBack') : 'cupNext'}">${last ? (guest ? '交出評分' : '完成') : i + 1 === z.n ? '下一步：連連看' : `下一支 ${L(i + 1)}`}</button>`;
 }
+const guessSel = (z, j) => { const g = z.t.g || []; return `<select data-mg="${j}" class="pill" aria-label="杯子 ${L(j)}"><option value="">還沒猜</option>${z.pool.map(p => `<option value="${esc(p)}" ${g[j] === p ? 'selected' : ''}>${esc(p)}${g[j] !== p && g.includes(p) ? `（已猜給 ${L(g.indexOf(p))}）` : ''}</option>`).join('')}</select>`; };
 function matchPage(z) {
   const guest = view.p === 'join', g = z.t.g ??= [], all = Array.from({ length: z.n }, (_, j) => j).every(j => g[j]);
   return `<div class="row between bar">${guest ? `<b>${esc(z.g.title)}</b>` : `<button class="link" data-go="cup" data-id="${esc(z.c.id)}">‹ 返回</button>`}<span class="mute">${esc(z.t.name)}</span></div>
   <div class="chips scroll tabs">${Array.from({ length: z.n }, (_, j) => `<button data-a="cupTab" data-v="${j}">${cupDone(z.t.s[j]) ? '✓ ' : ''}${L(j)}</button>`).join('')}<button class="on" data-a="cupTab" data-v="${z.n}">${all ? '✓ ' : ''}連連看</button></div>
-  <h1>連連看</h1><p class="mute">猜猜每杯是哪支豆子，每支只能選一次。公布時對答案。</p>
-  <div class="pick1">${Array.from({ length: z.n }, (_, j) => `<label class="f"><span><b class="lt">${L(j)}</b></span><select data-mg="${j}" aria-label="杯子 ${L(j)}"><option value="">選豆子</option>${z.pool.map(p => `<option value="${esc(p)}" ${g[j] === p ? 'selected' : ''}>${esc(p)}${g[j] !== p && g.includes(p) ? `（已選給 ${L(g.indexOf(p))}）` : ''}</option>`).join('')}</select></label>`).join('')}</div>
+  <h1>連連看</h1><p class="mute">猜猜每杯是哪支豆子，每支只能選一次。也可以在每杯評分時選。最後翻杯底對答案。</p>
+  <div class="pick1">${Array.from({ length: z.n }, (_, j) => `<label class="f"><span><b class="lt">${L(j)}</b></span>${guessSel(z, j)}</label>`).join('')}</div>
   <button class="pri" style="width:100%;margin-top:20px" data-a="${guest ? 'cupSend' : 'cupBack'}">${guest ? '交出評分' : '完成'}</button>`;
 }
 
@@ -169,9 +170,17 @@ Object.assign(A, {
   cupLink() { return shareText(inviteUrl(cupOf(view.id))); },
   cupPaste() { sheetBox('<h1>貼上評分碼</h1><p class="mute">可以一次貼好幾個人的，整段訊息貼上也可以。</p><textarea id="codes" placeholder="CUP1.…" aria-label="評分碼"></textarea><button class="pri" style="width:100%;margin-top:14px" data-a="cupTake">加入評分</button>'); },
   cupTake() { const c = cupOf(view.id), q = takeCodes($('#codes').value, c); if (!q.n) return toast(q.other ? '這是別場杯測的評分碼' : '找不到有效的評分碼'); save(); closeSheet(); render(false); toast(`已加入 ${q.n} 人${q.other + q.bad ? `，${q.other + q.bad} 筆無法加入` : ''}`); },
-  cupOpen() { const c = cupOf(view.id), m = c.tasters.filter(t => doneCount(t) < c.samples.length).length; if (!confirm(m ? `還有 ${m} 人沒評完，仍要公布嗎？` : '公布結果？')) return; c.open = true; save(); sendResults(c); document.documentElement.dataset.nav = 'tab'; morph(() => { render(false); enter($('#app')); }); },
+  cupOpen() {
+    const c = cupOf(view.id), m = c.tasters.filter(t => doneCount(t) < c.samples.length).length, P = poolOf(c);
+    if (c.blind && P.length > 1 && !c.ans) { if (m && !confirm(`還有 ${m} 人沒評完，仍要公布嗎？`)) return; return sheetBox(`<h1>翻杯底對答案</h1><p class="mute">翻開每個杯子，選它真正是哪支豆子。對完才會公布。</p><div class="pick1">${c.samples.map((x, i) => `<label class="f"><span><b class="lt">${L(i)}</b></span><select data-ans="${i}" class="pill"><option value="">選豆子</option>${P.map(p => `<option value="${esc(p)}" ${c.mix && p === x.name ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`).join('')}</div><button class="pri" style="width:100%;margin-top:16px" data-a="cupAns">對好了，公布</button>`); }
+    if (!c.ans && !confirm(m ? `還有 ${m} 人沒評完，仍要公布嗎？` : '公布結果？')) return; delete c.ans; c.open = true; save(); sendResults(c); document.documentElement.dataset.nav = 'tab'; morph(() => { render(false); enter($('#app')); }); },
   cupShare() { const c = cupOf(view.id); return shareText(`${c.title}　${c.at.slice(0, 10)}\n` + stats(c).filter(x => x.avg != null).map((x, i) => `${i + 1}. ${L(x.i)} ${sampleName(c, x.i)}　${x.avg.toFixed(1)}${x.fl.length ? '　' + x.fl.slice(0, 3).map(f => f[0]).join('、') : ''}`).join('\n') + (c.blind && c.tasters.some(t => t.g?.some(Boolean)) ? '\n連連看　' + c.tasters.filter(t => t.g?.some(Boolean)).map(t => `${t.name} ${hits(t, c)}/${c.samples.filter(x => x.name).length}`).join('、') : '')); },
 
+  cupAns() {
+    const c = cupOf(view.id), a = [...document.querySelectorAll('[data-ans]')].map(e => e.value), named = a.filter(Boolean);
+    if (named.length < c.samples.filter(x => x.name).length) return toast('還有杯子沒選'); if (new Set(named).size < named.length) return toast('有兩杯選了同一支');
+    a.forEach((n, i) => { if (n) c.samples[i] = { name: n, beanId: db.beans.find(b => b.name === n)?.id || '' }; }); c.ans = true; closeSheet(); A.cupOpen();
+  },
   cupPour() { const c = cupOf(view.id); sheetBox(`<h1>倒杯對照</h1><p class="mute">給倒咖啡的人看。照這張表在杯子貼上字母，要盲測的人先別看。</p><dl class="num pour1">${c.samples.map((x, i) => `<dt>${L(i)}</dt><dd>${esc(x.name || '（沒填名字）')}</dd>`).join('')}</dl><button class="pri" style="width:100%;margin-top:16px" data-a="closeSheet">倒好了，收起來</button>`); },
   cupMore() { const c = cupOf(view.id); sheetBox(`<h1>補加豆子</h1><p class="mute">會成為樣品 ${L(c.samples.length)}。已經評過的分數不受影響，用 QR 碼加入的朋友會自動多一支可以評。</p><input id="more1" class="pill" maxlength="60" list="cup-beans2" placeholder="豆子名稱" aria-label="豆子名稱"><datalist id="cup-beans2">${db.beans.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist><button class="pri" style="width:100%;margin-top:14px" data-a="cupMoreAdd">加入</button>`); $('#more1').focus(); },
   cupMoreAdd() {
@@ -185,6 +194,7 @@ Object.assign(A, {
   cupShareCode() { return shareText(myCode(guests[view.id])); },
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset?.ans != null) { const v = [...document.querySelectorAll('[data-ans]')].map(x => x.value); document.querySelectorAll('[data-ans]').forEach((x, i) => x.classList.toggle('dup', !!v[i] && v.indexOf(v[i]) !== i)); return; }
   const j = e.target.dataset?.mg; if (j == null) return; const z = scoring(); if (!z?.pool) return; const g = z.t.g ??= [], v = e.target.value;
   for (let k = 0; k < z.n; k++) { if (g[k] === v && v) { g[k] = ''; if (k !== +j) toast(`${L(k)} 改回未選`); } g[k] ??= ''; } g[+j] = v; z.save(); if (view.p === 'join') sendScore(z.g); render(false);
 });

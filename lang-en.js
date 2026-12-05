@@ -885,4 +885,15 @@ v{} 已經是最新版|v{} is the latest
 選豆子|Pick a coffee
 {} 改回未選|{} cleared
 （已選給 {}）| (picked for {})
+這杯是哪支？|Which coffee is this?
+猜猜看，最後翻杯底對答案。|Take a guess. Flip the cups at the end to check.
+還沒猜|Not yet
+（已猜給 {}）| (guessed for {})
+猜猜每杯是哪支豆子，每支只能選一次。也可以在每杯評分時選。最後翻杯底對答案。|Guess which coffee is in each cup, each name once. You can also pick while scoring each cup. Flip the cups at the end to check.
+翻杯底對答案|Flip the cups
+翻開每個杯子，選它真正是哪支豆子。對完才會公布。|Flip each cup and pick which coffee it really is. Results show after this.
+對好了，公布|Done, reveal
+還有杯子沒選|Some cups are not set
+有兩杯選了同一支|Two cups have the same coffee
+盲測連連看：杯底寫豆名後打亂，杯子貼 A、B…。每個人邊喝邊選「這杯是哪支？」，最後按「公布結果」翻杯底對答案。|Blind match-up: write names under the cups, shuffle, label them A, B… Everyone picks “Which coffee is this?” while tasting, then tap “Reveal results” and flip the cups to check.
 `);

@@ -1,7 +1,7 @@
 'use strict';
 /* 訂閱管理：記下訂了哪些豆子，統計每個月收到什麼。豆子多存 got（收到日）和 sub（訂閱 id） */
 const EVERY = [['month', '每月'], ['2w', '每兩週'], ['week', '每週']], PER = { month: 1, '2w': 26 / 12, week: 52 / 12 };
-const cleanSub = s => s && typeof s === 'object' && typeof s.id === 'string' && /^[\w-]{1,40}$/.test(s.id) ? { id: s.id, name: text(s.name, 40).trim() || '訂閱', every: PER[s.every] ? s.every : 'month', price: text(s.price, 12), bags: text(s.bags, 4), weight: text(s.weight, 8), note: text(s.note, 200), off: s.off === true } : null;
+const cleanSub = s => s && typeof s === 'object' && typeof s.id === 'string' && /^[\w-]{1,40}$/.test(s.id) ? { id: s.id, name: text(s.name, 40).trim() || '訂閱', every: PER[s.every] ? s.every : 'month', price: text(s.price, 12), bags: text(s.bags, 4), weight: text(s.weight, 8), note: text(s.note, 200), off: s.off === true, ...(s.shop === 'none' || okHost(s.shop) ? { shop: s.shop } : {}) } : null;
 const subs = () => db.subs ??= [];
 const subBy = id => id && subs().find(s => s.id === id);
 const subName = id => subBy(id)?.name || '';
@@ -13,6 +13,9 @@ const monName = m => `${m.slice(0, 4)} 年 ${+m.slice(5)} 月`;
 const shiftMon = (m, k) => { const d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + k, 1); return day(d).slice(0, 7); };
 const perBag = s => { const p = num(s.price), b = num(s.bags) || 1; return p ? rd(p / b, 0) : ''; };
 const monthly = () => sum(subs().filter(s => !s.off), s => (num(s.price) || 0) * PER[s.every]);
+// 訂閱連到哪家官網：手動選的優先，沒選就看名字裡有沒有店名（例如「SEY 月豆」）
+const shopHosts = () => [...SHOPS.map(x => x[0]), ...(db.shops || []).filter(okHost)];
+const hostOf = s => s.shop === 'none' ? '' : s.shop || shopHosts().find(h => s.name.toLowerCase().includes(shopInfo(h)[1].toLowerCase())) || '';
 const chev = ico('<path d="M9 5l7 7-7 7"/>');
 
 function subsPage() {
@@ -34,6 +37,7 @@ function subSheet(s) {
   const o = (v, t) => `<option value="${v}" ${s.every === v ? 'selected' : ''}>${t}</option>`, f = (id, l, v, x = '') => `<label class="f"><span>${l}</span><input id="${id}" value="${esc(v || '')}" placeholder="—" autocomplete="off" ${x}></label>`;
   sheetBox(`<h1>${subBy(s.id) ? '編輯訂閱' : '新增訂閱'}</h1><div class="grid">${f('su-name', '烘豆商或方案', s.name, 'maxlength="40" list="su-list" class="full"')}<datalist id="su-list">${[...new Set([...SHOPS.map(x => x[1]), ...db.beans.map(n => n.roaster).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
   <label class="f"><span>多久一次</span><select id="su-every">${EVERY.map(([v, t]) => o(v, t)).join('')}</select></label>${f('su-price', '每次價錢', s.price, 'inputmode="decimal"')}${f('su-bags', '每次幾包', s.bags || '1', 'inputmode="numeric"')}${f('su-weight', '每包幾克', s.weight, 'inputmode="decimal"')}</div>
+  <label class="f"><span>從官網選豆子</span><select id="su-shop"><option value="">自動（看名稱）</option><option value="none" ${s.shop === 'none' ? 'selected' : ''}>不用，自己填</option>${shopHosts().map(h => `<option value="${esc(h)}" ${s.shop === h ? 'selected' : ''}>${esc(shopInfo(h)[1])}</option>`).join('')}</select></label>
   <label class="f"><span>備註</span><input id="su-note" value="${esc(s.note || '')}" placeholder="—" maxlength="200"></label>
   ${subBy(s.id) ? `<label class="row" style="margin:16px 0"><input type="checkbox" id="su-off" ${s.off ? 'checked' : ''}>暫停中</label>` : ''}
   <button class="pri" style="width:100%;margin-top:16px" data-a="subSave" data-v="${esc(s.id)}">儲存</button>${subBy(s.id) ? `<button class="bad" style="width:100%;margin-top:10px" data-a="subDel" data-v="${esc(s.id)}">刪除這個訂閱</button>` : ''}`);
@@ -43,13 +47,34 @@ Object.assign(A, {
   subNew() { subSheet({ id: uid(), every: 'month', bags: '1' }); setTimeout(() => $('#su-name')?.focus(), 300); },
   subEdit(v) { const s = subBy(v); if (s) subSheet(s); },
   subSave(v) {
-    const g = id => $('#' + id)?.value.trim() || '', s = cleanSub({ id: v, name: g('su-name'), every: g('su-every'), price: g('su-price'), bags: g('su-bags'), weight: g('su-weight'), note: g('su-note'), off: !!$('#su-off')?.checked });
+    const g = id => $('#' + id)?.value.trim() || '', s = cleanSub({ id: v, name: g('su-name'), every: g('su-every'), price: g('su-price'), bags: g('su-bags'), weight: g('su-weight'), note: g('su-note'), off: !!$('#su-off')?.checked, shop: g('su-shop') });
     if (!g('su-name')) return toast('請填烘豆商或方案'); const prev = db.subs; db.subs = subBy(v) ? subs().map(x => x.id === v ? s : x) : [...subs(), s];
     if (!save()) { db.subs = prev; return; } closeSheet(); render(); toast('已儲存');
   },
   subDel(v) { if (!confirm('刪除這個訂閱？已收到的豆子會保留。')) return; db.subs = subs().filter(s => s.id !== v); save(); closeSheet(); render(); },
-  subGot(v) { const s = subBy(v); if (!s) return; start('bean', { id: uid(), roaster: s.name, sub: s.id, got: day(new Date()), price: perBag(s) === '' ? '' : String(perBag(s)), weight: s.weight || '' }); }
+  subGot(v) { const s = subBy(v); if (!s) return; const h = hostOf(s); if (h) return pickOpen(s, h); A.subType(v); },
+  async subPick(v) {
+    const s = subBy(pick?.s), x = catalog[pick?.h]?.items[+v]; if (!s || !x) return; const { live, full, ...c } = x, n = { ...c, id: uid(), sub: s.id, got: day(new Date()), price: perBag(s) === '' ? '' : String(perBag(s)), weight: s.weight || c.weight || '' }, prev = db.beans;
+    db.beans = [n, ...prev]; if (!save()) { db.beans = prev; return; } pick = null; closeSheet(); render(false); toast(`已收到 ${n.name}`);
+    if (!full) try { readDetail(await getWeb(x.src), x); const b = db.beans.find(y => y.id === n.id); if (b) { for (const k of ['variety', 'altitude', 'region', 'harvest', 'producer', 'farm', 'process', 'flavor']) if (!b[k] && x[k]) b[k] = x[k]; save(); } } catch { }
+  },
+  subType(v) { const s = subBy(v); if (!s) return; closeSheet(); start('bean', { id: uid(), roaster: hostOf(s) ? shopInfo(hostOf(s))[1] : s.name, sub: s.id, got: day(new Date()), price: perBag(s) === '' ? '' : String(perBag(s)), weight: s.weight || '' }); }
 });
+
+// 收到了：從官網豆單挑（現在賣的在前，打字會連歷年豆單一起找）
+let pick = null;
+const pickRows = () => {
+  const c = catalog[pick.h], q = pick.q.trim().toLowerCase(); if (!c || (c.busy && !c.items.length)) return '<p class="mute empty">讀取豆單中…</p>';
+  const l = c.items.map((x, i) => [x, i]).filter(([x]) => q ? [x.name, x.farm, x.origin, x.flavor, x.process, x.year].join(' ').toLowerCase().includes(q) : x.live);
+  return (l.length ? l.slice(0, 40).map(([x, i]) => `<button class="srow" data-a="subPick" data-v="${i}"><span><b>${esc(x.name)}</b><small class="num">${[x.year, x.origin, x.process].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join(' ')}</small></span><small class="num">${x.live ? '' : '已售完'}</small></button>`).join('') : `<p class="mute empty">${c.err ? esc(c.err) : c.busy ? '' : '沒有符合的豆子。'}</p>`) + (l.length > 40 ? `<p class="mute empty">找到 ${l.length} 支，先列出 40 支。</p>` : '') + (c.busy ? `<p class="mute empty">讀取歷年豆單中，已讀 ${c.items.length} 支…</p>` : '');
+};
+const pickPaint = () => { const e = $('#pk-list'); if (e && pick) e.innerHTML = pickRows(); };
+async function pickOpen(s, h) {
+  pick = { s: s.id, h, q: '' };
+  sheetBox(`<h1>收到哪一支？</h1><p class="mute">從 ${esc(shopInfo(h)[1])} 官網豆單選，搜尋會連歷年豆單一起找。</p><input id="pk-q" class="pill" type="search" autocomplete="off" placeholder="搜尋生產者、產地、風味、年份" aria-label="搜尋"><div id="pk-list" style="margin-top:8px">${pickRows()}</div><button class="link" style="width:100%;margin-top:12px" data-a="subType" data-v="${esc(s.id)}">清單上沒有，自己填</button>`);
+  if (!catalog[h]?.items.length) { await loadShop(h); pickPaint(); }
+}
+document.addEventListener('input', async e => { if (e.target.id !== 'pk-q' || !pick) return; pick.q = e.target.value; pickPaint(); const c = catalog[pick.h]; if (pick.q.trim() && c?.more && !c.busy) { const t = setInterval(pickPaint, 800); try { await loadAll(pick.h); } finally { clearInterval(t); pickPaint(); } } });
 
 // 豆子表單：收到日、來自哪個訂閱
 const beanFormS = beanForm;

@@ -980,4 +980,14 @@ v{} 已經是最新版|v{} is the latest
 大家都要杯測：「誰倒杯」選「大家都杯測」，豆子照 1、2、3 編號，杯底寫編號再打亂，放上 A、B、C 字卡。公布時翻杯底，把字母對到編號。|If everyone cups, choose "Everyone cups": beans are numbered 1, 2, 3, you write the number under each cup, shuffle, and set A, B, C cards in front. When revealing, flip the cups and match letters to numbers.
 倒的人知道哪杯是哪支，A 是第一支。|The pourer knows which cup is which; A is the first.
 盲測時預設「大家都杯測」，倒的人也一起盲測：豆子照 1、2、3 編號，杯底寫編號再打亂，放上 A、B、C 字卡。公布時翻杯底，把字母對到編號。|Blind sessions default to "Everyone cups", so the pourer cups blind too: beans are numbered 1, 2, 3, you write the number under each cup, shuffle, and set A, B, C cards in front. When revealing, flip the cups and match letters to numbers.
+從官網選豆子|Pick beans from website
+自動（看名稱）|Auto (by name)
+不用，自己填|No, I'll type it
+收到哪一支？|Which one arrived?
+從 {} 官網豆單選，搜尋會連歷年豆單一起找。|Pick from the {} website. Searching also covers past coffees.
+讀取豆單中…|Loading coffees…
+找到 # 支，先列出 40 支。|Found #, showing 40.
+清單上沒有，自己填|Not listed, I'll type it
+已收到 {}|Received {}
+收到豆子時按「收到了」，會幫你建好一包，價錢自動平分。訂閱名稱有店名（例如 SEY）時，可以直接從官網豆單或歷年豆單挑。|When beans arrive, tap "Got it" to create a bag with the price split evenly. If the subscription name includes a roaster (like SEY), you can pick straight from its current or past coffees.
 `);

@@ -956,4 +956,28 @@ v{} 已經是最新版|v{} is the latest
 收到豆子時按「收到了」，會幫你建好一包，價錢自動平分。|When beans arrive, tap "Got it" to create a bag with the price split evenly.
 豆子的「收到日」決定算在哪個月，上方可以切換月份。|A bean's received date decides its month; switch months at the top.
 # 場進行中|# in progress
+誰倒杯|Who pours
+照順序，A 是第一支|In order, A is the first
+請不杯測的人倒|Someone not cupping pours
+大家都杯測|Everyone cups
+倒的人知道哪杯是哪支。|The pourer knows which cup is which.
+先打亂 A、B、C，倒的人照表倒，其他人不知道。|A, B, C are shuffled first. The pourer follows the chart; nobody else knows.
+豆子照 1、2、3 編號，杯底寫編號再打亂，誰都不知道，公布時翻杯底對答案。|Beans are numbered 1, 2, 3. Write the number under each cup, then shuffle — nobody knows. Flip the cups to check when revealing.
+大家都杯測時，每支都要填名字，而且不能重複|When everyone cups, every bean needs a unique name
+大家都杯測：杯底寫編號再打亂，公布時翻杯底對答案。|Everyone cups: number under each cup, shuffle, flip to check when revealing.
+倒杯步驟|How to pour
+翻開每個杯子看杯底編號，選對應的豆子。|Flip each cup, read the number underneath and pick the matching bean.
+杯底編號|Number underneath
+倒的人也要杯測，所以誰都不先知道哪杯是哪支。|The pourer cups too, so nobody knows which cup is which.
+每支豆子倒一杯，在杯底寫上編號：|Pour one cup per bean and write its number underneath:
+把杯子打亂：請旁邊的人換位置，或自己閉上眼睛推一推。|Shuffle the cups: ask someone to swap them, or close your eyes and slide them around.
+在杯子前面依序放上 {} 字卡，大家照字母評分。|Put the {} cards in front of the cups, then everyone scores by letter.
+評完按「公布結果」，翻杯底，把每個字母對到編號。|When done, tap Reveal, flip the cups and match each letter to a number.
+知道了|Got it
+會是 # 號豆，杯子放 {} 字卡，杯底寫 #（倒的人會知道這杯）。|It becomes bean #. Put the {} card by its cup and write # underneath (the pourer will know this one).
+已經有這支了|Already added
+有人不杯測可以幫忙倒：「誰倒杯」選「請不杯測的人倒」，app 會打亂 A、B、C，倒的人照「倒杯對照」倒。|If someone isn't cupping, set Who pours to "Someone not cupping pours": the app shuffles A, B, C and the pourer follows the pour chart.
+大家都要杯測：「誰倒杯」選「大家都杯測」，豆子照 1、2、3 編號，杯底寫編號再打亂，放上 A、B、C 字卡。公布時翻杯底，把字母對到編號。|If everyone cups, choose "Everyone cups": beans are numbered 1, 2, 3, you write the number under each cup, shuffle, and set A, B, C cards in front. When revealing, flip the cups and match letters to numbers.
+倒的人知道哪杯是哪支，A 是第一支。|The pourer knows which cup is which; A is the first.
+盲測時預設「大家都杯測」，倒的人也一起盲測：豆子照 1、2、3 編號，杯底寫編號再打亂，放上 A、B、C 字卡。公布時翻杯底，把字母對到編號。|Blind sessions default to "Everyone cups", so the pourer cups blind too: beans are numbered 1, 2, 3, you write the number under each cup, shuffle, and set A, B, C cards in front. When revealing, flip the cups and match letters to numbers.
 `);

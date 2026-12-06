@@ -18,7 +18,7 @@ const logo = '<img class="clogo" src="club.png" width="447" height="447" alt="we
 function clubBlock() {
   if (!cloudOn) return ''; loadFights(); if (noClub && fightsFor === whoAmI()) return '<div id="club" hidden></div>';
   const n = forMe().length, v = toVote().length, live = ready().filter(f => f.b && !f.done).length;
-  return `<section id="club" class="club" aria-label="台大咖啡社"><button class="cin" data-go="club">${logo}<span><b>台大咖啡社</b><small class="num">${n ? `${n} 張戰帖等人應戰` : v ? `${v} 場等你投票` : live ? `${live} 場對戰中` : '目前沒有對戰'}</small></span></button><button class="pd" data-a="duel">批鬥</button></section>`;
+  return `<section id="club" class="club" aria-label="台大咖啡社"><button class="cin" data-go="club">${logo}<span><b>台大咖啡社</b><small class="num${n || v ? ' hot' : ''}">${n ? `${n} 張戰帖等人應戰` : v ? `${v} 場等你投票` : live ? `${live} 場對戰中` : '目前沒有對戰'}</small></span></button><button class="pd" data-a="duel">批鬥</button></section>`;
 }
 const who2 = (id, n, c) => `${face({ ...(people?.find(x => x.id === id) || (id === auth?.id ? me() : {})), id, name: n, color: c })}<b>${esc(n)}</b>`;
 const leftTime = s => { const m = Math.max(0, (new Date(s) - Date.now()) / 60000); return m >= 60 ? `剩 ${Math.floor(m / 60)} 小時` : `剩 ${Math.max(1, Math.ceil(m))} 分鐘`; };

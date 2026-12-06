@@ -916,4 +916,44 @@ v{} 已經是最新版|v{} is the latest
 找到 # 支，先列出 80 支。輸入名字、產地或年份可以縮小範圍。|Found #, showing 80. Type a name, origin or year to narrow it down.
 讀取歷年豆單中，已讀 # 支…|Loading past coffees, # so far…
 年份|Year
+訂閱|Subscriptions
+每月|Monthly
+每兩週|Every 2 weeks
+每週|Weekly
+其他|Other
+# 年 # 月|# / #
+收到|Received
+總重|Total weight
+花費|Spent
+平均每包|Per bag
+# 包|# bags
+這個月收到的豆子|Beans received this month
+這個月還沒收到豆子。豆子建檔時填「收到日」，就會算在那個月。|No beans received this month yet. Set the "Received" date on a bean and it counts toward that month.
+我的訂閱|My subscriptions
+暫停中|Paused
+本月 # 包|# this month
+收到了|Got it
+訂閱每月約 $#|Subscriptions ≈ $# / month
+訂了豆子就加進來。收到時按「收到了」，會幫你建好一包豆子。|Add the beans you subscribe to. Tap "Got it" when a delivery arrives and a bag is created for you.
+編輯訂閱|Edit subscription
+新增訂閱|New subscription
+烘豆商或方案|Roaster or plan
+多久一次|How often
+每次價錢|Price per delivery
+每次幾包|Bags per delivery
+每包幾克|Grams per bag
+刪除這個訂閱|Delete this subscription
+請填烘豆商或方案|Enter a roaster or plan
+刪除這個訂閱？已收到的豆子會保留。|Delete this subscription? Beans you received are kept.
+收到日|Received
+來自訂閱|From subscription
+不是訂閱|Not a subscription
+這個月收到 # 包|# bags received this month
+# 個訂閱中|# active
+統計每個月收到的豆子|Track the beans you receive each month
+本月收到 # 包豆子|# bags of beans this month
+在豆子頁進「訂閱」，加入你訂的方案：多久一次、價錢、每次幾包。|On the Beans page, open Subscriptions and add your plan: how often, price, bags per delivery.
+收到豆子時按「收到了」，會幫你建好一包，價錢自動平分。|When beans arrive, tap "Got it" to create a bag with the price split evenly.
+豆子的「收到日」決定算在哪個月，上方可以切換月份。|A bean's received date decides its month; switch months at the top.
+# 場進行中|# in progress
 `);

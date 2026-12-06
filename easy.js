@@ -7,9 +7,11 @@ logPage = function () {
   if (proOn()) return logPro();
   const d = new Date(), t = db.brews.filter(b => b.at.startsWith(day(d))).length, any = db.brews.length, wait = draft?.kind === 'brew';
   return `<div class="top"><div><h1 class="num">${p2(d.getMonth() + 1)}<i>.</i>${p2(d.getDate())}</h1><p class="num">今天 <span data-n="${t}">${t}</span> 杯</p>${geoOn() ? hereLine() : ''}</div><div class="tr">${setBtn()}${globalThis.homeFace?.() || ''}</div></div>
-  <button class="pri big1" data-a="${wait ? 'resume' : 'newBrew'}">${wait ? '有一筆還沒存的紀錄，繼續' : any ? '記一杯' : '記第一杯咖啡'}</button>
+  <button class="pri big1" data-a="${wait ? 'resume' : 'newBrew'}">${wait ? '有一筆還沒存的紀錄，繼續' : any ? '記一杯' : '記第一杯咖啡'}</button>${cupRow()}
   ${any ? `<div class="find2"><input id="q" type="search" placeholder="搜尋豆子、店家、心得" aria-label="搜尋" value="${esc(query)}"></div><div id="list" class="${mode}">${listHtml()}</div>` : '<p class="mute hi1">喝了什麼、好不好喝，寫兩項就能存。</p>'}<div class="mini1">${clubBlock()}</div>`;
 };
+// 團體杯測放首頁：記一杯下面一行
+const cupRow = () => { const l = cups().filter(c => !c.open && Date.now() - Date.parse(c.at) < 2 * 864e5).length; return `<button class="cuprow" data-go="cups"><span><b>團體杯測</b><small class="num${l ? ' hot' : ''}">${l ? `${l} 場進行中` : '一起評分，不用帳號'}</small></span>${ico('<path d="M9 5l7 7-7 7"/>')}</button>`; };
 PAGES.log = () => { shot = undefined; return logPage(); };
 const box = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content; };
 const more1 = (label, k, open) => { const e = document.createElement('details'); e.className = 'card more1'; e.dataset.mo = k; e.open = open || !!draft.more?.includes(k); e.innerHTML = `<summary>${label}</summary>`; return e; };
@@ -41,11 +43,6 @@ const newBrew0 = A.newBrew;
 A.newBrew = () => { const had = draft; newBrew0(); if (draft && draft !== had && sorted()[0]?.type === 'shop') { draft.o.type = 'shop'; saveDraft(); if (view.p === 'form') render(false); } };
 const brewBean0 = A.brewBean;
 A.brewBean = v => { const had = draft; brewBean0(v); if (draft && draft !== had && draft.o.type !== 'home') { draft.o.type = 'home'; saveDraft(); if (view.p === 'form') render(false); } };
-// 團體杯測搬到朋友頁
-const friendsE = PAGES.friends;
-PAGES.friends = () => { const h = friendsE(), x = `<button class="browse" data-go="cups"><span><b>團體杯測</b><small>一起評分，不用帳號</small></span>${ico('<path d="M9 5l7 7-7 7"/>')}</button>`, i = h.indexOf('<div id="feed">'); return i < 0 ? h + x : h.slice(0, i) + x + h.slice(i); };
-const cupsE = PAGES.cups;
-PAGES.cups = () => proOn() ? cupsE() : cupsE().replace('data-go="log">‹ 紀錄', 'data-go="friends">‹ 朋友');
 const setE = PAGES.set;
 PAGES.set = () => setE().replace('<h2>地點與天氣', `<div class="sg">${tog('setpro', '專業模式', '沖煮台和所有欄位直接攤開', proOn())}</div><h2>地點與天氣`);
 document.addEventListener('change', e => { if (e.target.id === 'setpro') { put(PRKEY, e.target.checked); shown = e.target.checked ? 30 : 8; } });

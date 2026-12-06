@@ -84,24 +84,29 @@ function applyTheme() {
   $('meta[name=theme-color]').content = sysDark.matches && y ? '#0a0d2b' : sysDark.matches && t[0] === 'block' ? '#000000' : t[4];
 }
 applyTheme(); sysDark.addEventListener('change', () => { applyTheme(); render(false); });
-// 等高線：同一杯永遠是同一座山
+// 等高線：同一杯永遠是同一座山。TOPOV 是線條樣式：a 原本、b 細網格、c 曲線、d 柔和、e 疏朗
+let TOPOV = /^[abcde]$/.test(read('coffeelog.topo', '')) ? read('coffeelog.topo', '') : 'd';
+const f1 = v => +v.toFixed(1);
+// Catmull-Rom 轉成三次貝茲：穿過每個點，轉角變圓
+const crPath = (P, closed) => { const n = P.length; if (n < 3) return 'M' + P.map(p => p.map(f1).join(' ')).join('L'); const at = i => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))]; let d = 'M' + P[0].map(f1).join(' '); for (let i = 0; i < (closed ? n : n - 1); i++) { const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2); d += 'C' + [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]].map(f1).join(' '); } return d + (closed ? 'Z' : ''); };
 const topos = {};
 function topo(seed, k) {
   const key = seed + k; if (topos[key]) return topos[key];
   let h = hash(seed); const rnd = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9 >>> 0, (h >>> 8) % 1000 / 1000);
   const hs = [2, 3, 5].map(n => [n, (.1 + rnd() * .16) / Math.sqrt(n - 1), rnd() * 6.28]), dx = (rnd() - .5) * 7, dy = (rnd() - .5) * 7; let d = '';
-  for (let i = 1; i <= 13; i++) { const r = i * 10.5; for (let j = 0; j < 48; j++) { const t = j / 48 * 6.283, w = r * (1 + hs.reduce((a, [n, m, p]) => a + m * Math.sin(n * t + p + i * .09), 0)); d += (j ? 'L' : 'M') + Math.round(200 + dx * i + Math.cos(t) * w) + ' ' + Math.round(200 + dy * i + Math.sin(t) * w); } d += 'Z'; }
-  return topos[key] = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><path d="${d}" fill="none" stroke="${k}" stroke-opacity=".3" stroke-linejoin="round"/></svg>`)}')`;
+  const v = TOPOV, N = v === 'a' ? 48 : 72, soft = { d: .7, e: .55 }[v] || 1, L = { d: 10, e: 8 }[v] || 13, gap = { d: 13.5, e: 17 }[v] || 10.5;
+  for (let i = 1; i <= L; i++) { const r = i * gap, P = []; for (let j = 0; j < N; j++) { const t = j / N * 6.283, w = r * (1 + soft * hs.reduce((a, [n, m, p]) => a + m * Math.sin(n * t + p + i * .09), 0)); P.push([200 + dx * i + Math.cos(t) * w, 200 + dy * i + Math.sin(t) * w]); } d += v === 'a' ? 'M' + P.map(p => p.map(Math.round).join(' ')).join('L') + 'Z' : crPath(P, true); }
+  return topos[key] = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><path d="${d}" fill="none" stroke="${k}" stroke-opacity="${'de'.includes(v) ? .24 : .3}" stroke-linejoin="round" stroke-linecap="round"/></svg>`)}')`;
 }
 // 標籤用的長條等高線：每杯地形不同，但上下緣的線位置都一樣，怎麼疊都接得起來
 const strips = {};
 function strip(seed, k) {
   const key = seed + k; if (strips[key]) return strips[key];
   let h = hash('s' + seed); const rnd = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9 >>> 0, (h >>> 8) % 1000 / 1000);
-  const W = 400, H = 100, NX = 80, NY = 20, sm = t => t * t * (3 - 2 * t), hills = [...Array(3 + Math.floor(rnd() * 2))].map((_, i) => [.46 + rnd() * .5, .2 + rnd() * .6, .07 + rnd() * .11, .22 + rnd() * .2, (i === 1 ? -1 : 1) * (.2 + rnd() * .34)]), tilt = (rnd() - .5) * .34;
+  const v = TOPOV, W = 400, H = 100, NX = { a: 80, b: 160, c: 120, d: 120, e: 120 }[v], NY = NX / 4, wide = { d: 1.5, e: 1.9 }[v] || 1, sm = t => t * t * (3 - 2 * t), hills = [...Array(3 + Math.floor(rnd() * 2))].map((_, i) => [.46 + rnd() * .5, .2 + rnd() * .6, (.07 + rnd() * .11) * wide, (.22 + rnd() * .2) * wide, (i === 1 ? -1 : 1) * (.2 + rnd() * .34)]), tilt = (rnd() - .5) * .34;
   const f = (x, y) => { const b = sm(Math.max(0, Math.min(1, (x - .34) / .72))) * .9, e = Math.sin(Math.PI * y) ** 2, r = sm(Math.max(0, Math.min(1, (x - .3) / .25))); return b + e * r * (tilt * Math.sin(y * 6.283) + hills.reduce((a, [cx, cy, sx, sy, m]) => a + m * Math.exp(-(((x - cx) / sx) ** 2) - ((y - cy) / sy) ** 2), 0)); };
   const g = [...Array(NY + 1)].map((_, j) => [...Array(NX + 1)].map((_, i) => f(i / NX, j / NY))), next = new Map(), put = (a, b) => { (next.get(a) || next.set(a, []).get(a)).push(b); }; let d = '';
-  for (let lv = .06; lv < 1.5; lv += .075) {
+  for (let lv = .06; lv < 1.5; lv += { d: .1, e: .14 }[v] || .075) {
     next.clear();
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
       const c = [g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]], q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], p = [];
@@ -111,13 +116,14 @@ function strip(seed, k) {
     const walk = s => {
       const P = [s]; let a = s; for (;;) { const b = next.get(a)?.pop(); if (!b) break; const m = next.get(b), z = m.indexOf(a); if (z >= 0) m.splice(z, 1); P.push(b); a = b; }
       const mid = (p, q) => { const [x, y] = p.split(' '), [u, v] = q.split(' '); return ((+x + +u) / 2).toFixed(1) + ' ' + ((+y + +v) / 2).toFixed(1); }, n = P.length - 1;
+      if ('cde'.includes(v)) { const Q = P.map(p => p.split(' ').map(Number)), ring = n > 2 && P[0] === P[n]; if (ring && n < 8) return; d += crPath(ring ? Q.slice(0, n) : Q, ring); return; }
       if (n > 2 && P[0] === P[n]) { d += 'M' + mid(P[0], P[1]); for (let i = 1; i <= n; i++) d += 'Q' + P[i] + ' ' + mid(P[i], P[i % n + 1]); } // 山頂：繞一圈
       else { d += 'M' + P[0]; for (let i = 1; i < n; i++) d += 'Q' + P[i] + ' ' + mid(P[i], P[i + 1]); d += 'L' + P[n]; }
     };
     for (const [s, l] of next) if (l.length === 1) walk(s);
     for (const [s, l] of next) while (l.length) walk(s);
   }
-  return strips[key] = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${k}" stroke-opacity=".3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`)}')`;
+  return strips[key] = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${k}" stroke-opacity="${'de'.includes(v) ? .24 : .3}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`)}')`;
 }
 function art(cs, seed, id = seed) {
   const i = cs.length ? -1 : db.beans.findIndex(n => n.name === seed);
@@ -252,7 +258,7 @@ function readDetail(html, x) {
 }
 const notes = t => (t || '').split(/[、,，]\s*/).filter(Boolean);
 function beanCard(n, foot, wait) {
-  const l = n.id ? left(n) : null, rows = [['年份', n.year], ['產區', n.region], ['生產者', n.producer], ['莊園', n.farm], ['品種', n.variety], ['海拔', n.altitude], ['處理法', n.process], ['採收期', n.harvest], ['烘焙度', n.roast], ['烘焙日', n.roastDate && `${n.roastDate}（第 ${age(n.roastDate)} 天）`], ['重量', n.weight && n.weight + ' g'], ['剩餘', l != null && rd(l) + ' g'], ['官網售價', n.list], ['備註', n.notes]].filter(x => x[1]);
+  const l = n.id ? left(n) : null, rows = [['年份', n.year], ['產區', n.region], ['生產者', n.producer], ['莊園', n.farm], ['品種', n.variety], ['海拔', n.altitude], ['處理法', n.process], ['採收期', n.harvest], ['烘焙度', n.roast], ['烘焙日', n.roastDate && `${n.roastDate}（第 ${age(n.roastDate)} 天）`], ['收到日', n.got], ['訂閱', typeof subName === 'function' && subName(n.sub)], ['重量', n.weight && n.weight + ' g'], ['剩餘', l != null && rd(l) + ' g'], ['官網售價', n.list], ['備註', n.notes]].filter(x => x[1]);
   return `<div class="face" style="${art([], n.name)}">${okImg(n.img) ? pic(n.img) : ''}</div><div class="sb"><p class="mute">${esc([n.roaster, n.origin].filter(Boolean).join('　'))}</p><h1>${esc(n.name)}</h1>${notes(n.flavor).length ? `<div class="tags">${notes(n.flavor).map(x => `<span><i style="background:${noteColor(x)}"></i>${esc(x)}</span>`).join('')}</div>` : ''}<dl class="num">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${wait ? '<p class="mute">正在讀取品種、海拔…</p>' : ''}${foot}</div>`;
 }
 let back = null;
@@ -279,7 +285,7 @@ function render(top = true) {
   const y = scrollY; $('#app').innerHTML = pageHtml = PAGES[view.p](); $('#nav').style.display = ['form', 'cupnew', 'score', 'join', 'wait', 'chat'].includes(view.p) ? 'none' : '';
   const navHtml = [['log', '紀錄'], ['beans', '豆子'], ['stats', '統計'], ...(globalThis.cloudReady?.() ? [['friends', '朋友']] : []), ['+', '記一杯']].map(([p, t]) => p === '+' ? `<button class="add" data-a="newBrew" aria-label="${t}">${ICON[p]}</button>` : `<button data-go="${p}">${ICON[p]}<span>${t}</span><i></i>${globalThis.navDot?.(p) || ''}</button>`).join('');
   if (navHtml !== navShown || !$('#nav').firstChild) $('#nav').innerHTML = navShown = navHtml;
-  document.querySelectorAll('#nav [data-go]').forEach(e => { const p = e.dataset.go; e.className = view.p === p || (p === 'beans' && /^shops?$/.test(view.p)) || (p === 'log' && view.p === 'brew') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who', 'group', 'newgroup'].includes(view.p)) ? 'cur' : ''; });
+  document.querySelectorAll('#nav [data-go]').forEach(e => { const p = e.dataset.go; e.className = view.p === p || (p === 'beans' && /^(shops?|subs)$/.test(view.p)) || (p === 'log' && view.p === 'brew') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who', 'group', 'newgroup'].includes(view.p)) ? 'cur' : ''; });
   document.querySelectorAll('input[type=range]').forEach(fillRange); scrollTo(0, top ? 0 : y); clearInterval(tick);
   if (draft?.start && view.p === 'form') tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = mmss(elapsed()); }, 200);
 }
@@ -290,7 +296,7 @@ function countUp() { if (still.matches) return; document.querySelectorAll('[data
 function morph(paint) { if (!document.startViewTransition || still.matches || document.hidden) { paint(); return Promise.resolve(); } const v = document.startViewTransition(paint); v.ready.catch(() => { }); return v.finished.catch(() => { }); }
 let go = function (p, id) {
   const old = view, pos = v => v.p + (v.id || ''); closeSheet(); scrolls[pos(old)] = scrollY;
-  const pop = (p === 'log' && old.p === 'brew') || (p === 'shops' && old.p === 'shop') || (p === 'beans' && old.p === 'shops') || (p === 'log' && old.p === 'cups') || (p === 'cups' && old.p === 'cup') || (p === 'cup' && old.p === 'score') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who'].includes(old.p)) || (p === 'chats' && old.p === 'chat');
+  const pop = (p === 'log' && old.p === 'brew') || (p === 'shops' && old.p === 'shop') || (p === 'beans' && ['shops', 'subs'].includes(old.p)) || (p === 'log' && old.p === 'cups') || (p === 'cups' && old.p === 'cup') || (p === 'cup' && old.p === 'score') || (p === 'friends' && ['people', 'me', 'chats', 'news', 'find', 'who'].includes(old.p)) || (p === 'chats' && old.p === 'chat');
   const nav = pop ? 'pop' : p === 'form' ? 'up' : old.p === 'form' ? 'down' : ['log', 'beans', 'stats', 'friends'].includes(p) ? 'tab' : 'push';
   if (p === 'shop' && old.id !== id) { shopQ = ''; shopAll = false; }
   document.documentElement.dataset.nav = nav; view = { p, id }; let c; watch();
@@ -417,7 +423,7 @@ document.addEventListener('change', async e => {
     if (!confirm(`匯入 ${j.brews.length} 筆紀錄、${j.beans.length} 包豆子？同一筆會以備份為準，其他紀錄保留。`)) return;
     j.brews.forEach(b => { b.rating = Math.min(5, Math.max(0, Math.round(num(b.rating) || 0))); b.steps = Array.isArray(b.steps) ? b.steps : []; b.flavors = Array.isArray(b.flavors) ? b.flavors : []; b.sense = Object.fromEntries(Object.entries(b.sense || {}).filter(x => typeof x[1] === 'number')); });
     const merge = (a, b) => [...new Map([...a, ...b].map(x => [x.id, x])).values()], prev = db;
-    db = { brews: merge(db.brews, j.brews), beans: merge(db.beans, j.beans), shops: [...new Set([...(db.shops || []), ...(Array.isArray(j.shops) ? j.shops : [])])].filter(okHost), cups: merge(db.cups || [], (Array.isArray(j.cups) ? j.cups : []).map(cleanCup).filter(Boolean)) }; if (!save()) { db = prev; return; } render(); toast('匯入完成');
+    db = { brews: merge(db.brews, j.brews), beans: merge(db.beans, j.beans), shops: [...new Set([...(db.shops || []), ...(Array.isArray(j.shops) ? j.shops : [])])].filter(okHost), subs: merge(db.subs || [], (Array.isArray(j.subs) ? j.subs : []).map(x => typeof cleanSub === 'function' ? cleanSub(x) : null).filter(Boolean)), cups: merge(db.cups || [], (Array.isArray(j.cups) ? j.cups : []).map(cleanCup).filter(Boolean)) }; if (!save()) { db = prev; return; } render(); toast('匯入完成');
   } catch { toast('這不是咖咖地圖的備份檔'); }
   e.target.value = '';
 });

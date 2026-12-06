@@ -38,14 +38,16 @@ const why = e => e instanceof ApiError ? ({ invalid_credentials: 'email 或密�
 const canon = x => Array.isArray(x) ? '[' + x.map(v => canon(v === undefined ? null : v)).join() + ']' : x && typeof x === 'object' ? '{' + Object.keys(x).filter(k => x[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(x[k])).join() + '}' : JSON.stringify(x ?? null);
 const sig = x => { const s = canon(x); let a = 5381, b = 2166136261; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b ^ c, 16777619); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };
 const LISTS = { brew: 'brews', bean: 'beans', cup: 'cups' };
-function locals() { const m = new Map(); for (const k in LISTS) for (const x of db[LISTS[k]] || []) m.set(k + '/' + x.id, x); if (db.shops?.length) m.set('shops/all', { list: db.shops }); return m; }
+function locals() { const m = new Map(); for (const k in LISTS) for (const x of db[LISTS[k]] || []) m.set(k + '/' + x.id, x); if (db.shops?.length) m.set('shops/all', { list: db.shops }); if (db.subs?.length) m.set('shops/subs', { subs: db.subs }); return m; }
 function tidy(kind, id, d) {
   if (!d || typeof d !== 'object') return null;
+  if (kind === 'shops' && id === 'subs') return Array.isArray(d.subs) && typeof cleanSub === 'function' ? { subs: d.subs.map(cleanSub).filter(Boolean) } : null; // 舊版 app 看不懂這列會跳過
   if (kind === 'shops') return Array.isArray(d.list) ? { list: d.list.filter(h => typeof h === 'string' && okHost(h)) } : null;
   if (d.id !== id) return null; if (kind === 'cup') return cleanCup(d); if (kind === 'bean') return d; if (typeof d.at !== 'string') return null;
   d.steps = Array.isArray(d.steps) ? d.steps : []; d.flavors = Array.isArray(d.flavors) ? d.flavors.filter(f => typeof f === 'string') : []; d.sense = d.sense && typeof d.sense === 'object' ? d.sense : {}; return d;
 }
 function applyRow(kind, id, d) {
+  if (kind === 'shops' && id === 'subs') { db.subs = d ? d.subs : []; return; }
   if (kind === 'shops') { db.shops = d ? d.list : []; return; }
   const l = db[LISTS[kind]] ??= [], i = l.findIndex(x => x.id === id);
   if (!d) { if (i >= 0) l.splice(i, 1); } else if (i < 0) l.push(d); else { for (const k of Object.keys(l[i])) delete l[i][k]; Object.assign(l[i], d); } // 就地更新，杯測畫面手上的參照才不會過期

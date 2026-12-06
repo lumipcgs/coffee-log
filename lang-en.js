@@ -990,4 +990,10 @@ v{} 已經是最新版|v{} is the latest
 清單上沒有，自己填|Not listed, I'll type it
 已收到 {}|Received {}
 收到豆子時按「收到了」，會幫你建好一包，價錢自動平分。訂閱名稱有店名（例如 SEY）時，可以直接從官網豆單或歷年豆單挑。|When beans arrive, tap "Got it" to create a bag with the price split evenly. If the subscription name includes a roaster (like SEY), you can pick straight from its current or past coffees.
+收到哪一支？點一支，選這次幾克，再記成收到。搜尋會連 {} 歷年豆單一起找。|Which one arrived? Tap it, choose how many grams, then mark it received. Search also covers {} past coffees.
+✓ 本月收到|✓ This month
+搜尋 {}|Search {}
+收到豆子時按「收到了」，會幫你建好一包，價錢自動平分。訂閱名稱有店名（例如 SEY）時，訂閱頁會直接列出官網豆子，點一支可以選這次收到幾克，搜尋會連歷年豆單一起找。|When beans arrive, tap "Got it" to create a bag with the price split evenly. If the subscription name includes a roaster (like SEY), its coffees are listed right on the page: tap one to choose how many grams arrived, and search covers past coffees too.
+克數|Grams
+記成收到|Mark received
 `);

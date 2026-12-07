@@ -10,9 +10,9 @@ const LABELS = [
   ['altitude', /^(altitude|elevation|m\.?a\.?s\.?l\.?|海拔)(?![a-z])/i],
   ['harvest', /^(harvest(?:ed)?|crop(?: year)?|採收期?)(?![a-z])/i],
   ['producer', /^(produc(?:er|ers|ed by)|growers?|farmers?|生產者)(?![a-z])/i],
-  ['farm', /^(farm|estate|finca|washing station|station|mill|莊園|處理廠)(?![a-z])/i],
+  ['farm', /^(farm|estate|washing station|station|mill|莊園|處理廠)(?![a-z])/i],
   ['roastDate', /^(roast(?:ed)?(?: date| on)?|烘焙日期?)(?![a-z])/i],
-  ['flavor', /^(tasting notes?|flavou?r notes?|notes?|flavou?rs?|in the cup|風味)(?![a-z])/i],
+  ['flavor', /^(tasting notes?|flavou?r notes?|notes?|flavou?rs?|風味)(?![a-z])/i],
   ['roaster', /^(roasters?|roasted by|烘豆商)(?![a-z])/i],
   ['weight', /^(net ?(?:wt|weight)\.?|weight|重量)(?![a-z])/i],
 ];
@@ -25,73 +25,103 @@ function cardDate(t) {
   m = /\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/.exec(t); if (m) return +m[1] > 12 ? iso(m[3], m[2], m[1]) : iso(m[3], m[1], m[2]); // 預設美式：月/日/年
   return '';
 }
+// 豆卡上跟豆子無關的字（SEY 的價格透明表和固定說明），先丟掉才不會被當成欄位
+const JUNK = /farm gate|\bF[O0D]B\b|\bDD?P\b|\/\s*KG\b|COP\/CARGA|pric[il]ng|transparen|sey[. ]coffee|cost of ge|place o[f ]|sustainab|inclusion of|specialty coffee/i;
+const LOGO = /^S?SEY$/i;
+const lev = (a, b) => { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let k = 1; k <= b.length; k++) q[k] = Math.min(p[k] + 1, q[k - 1] + 1, p[k - 1] + (a[i - 1] !== b[k - 1])); p = q; } return p[b.length]; };
+const FUZZY = [['variety', 'VARIETAL'], ['variety', 'VARIETY'], ['process', 'PROCESSING'], ['region', 'REGION'], ['altitude', 'ALTITUDE'], ['harvest', 'HARVEST'], ['producer', 'PRODUCER']];
+// 這一行是不是欄位標題；字太小時會認錯一兩個字母（VABIETAL），全大寫的單字差兩個字母以內也算
+function labelOf(t) {
+  t = String(t || '').trim(); if (JUNK.test(t)) return null;
+  const hit = LABELS.find(([, re]) => re.test(t)); if (hit) return hit;
+  if (/^[A-Z0-9]{5,11}$/.test(t)) { const f = FUZZY.find(([, w]) => Math.abs(w.length - t.length) <= 1 && lev(t, w) <= 2); if (f) return [f[0], /^.*$/]; }
+  return null;
+}
+const title = t => /[A-Z]{3}/.test(t) && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s\-/#(])([a-zà-ÿ])/g, (m, p, c) => p + c.toUpperCase()) : t; // 全大寫的英文改成一般寫法，比較好讀
 function parseCard(lines) {
-  const L = (lines || []).map(l => ({ ...l, t: String(l.t || '').replace(/\s+/g, ' ').trim() })).filter(l => l.t).sort((a, b) => a.y - b.y || a.x - b.x);
-  const lab = l => LABELS.find(([, re]) => re.test(l.t)), o = {}, all = L.map(l => l.t).join('\n');
-  L.forEach(l => { l.lab = lab(l); });
+  const L = (lines || []).map(l => ({ ...l, t: String(l.t || '').replace(/\s+/g, ' ').trim() })).filter(l => l.t && !JUNK.test(l.t)).sort((a, b) => a.y - b.y || a.x - b.x);
+  const o = {}, all = L.map(l => l.t).join('\n');
+  L.forEach(l => { l.lab = labelOf(l.t); if (LOGO.test(l.t)) { l.used = true; o.roaster = 'SEY'; } });
   for (const l of L) {
     if (!l.lab) continue; const [k, re] = l.lab; l.used = true;
     let v = l.t.replace(re, '').replace(/^[\s:：\-–—.|/]+/, '').trim();
-    if (!v) { // 值不在同一行：先找同一列右邊的，再找正下方最近的
-      const free = L.filter(x => !x.used && !x.lab);
+    if (!v) { // 值不在同一行：先找正下方對齊的（SEY 的標題排成一列、值在下面），再找同一列右邊的，最後找下方有重疊的
+      const free = L.filter(x => !x.used && !x.lab), under = x => x.y > l.y && x.y - (l.y + l.h) < l.h * 2.5;
+      const col = free.filter(x => under(x) && Math.abs(x.x - l.x) < l.w * .3).sort((a, b) => a.y - b.y)[0];
       const side = free.filter(x => Math.abs((x.y + x.h / 2) - (l.y + l.h / 2)) < Math.max(l.h, x.h) * .6 && x.x > l.x).sort((a, b) => a.x - b.x)[0];
-      const below = free.filter(x => x.y > l.y && x.y - (l.y + l.h) < l.h * 2.5 && x.x < l.x + l.w && x.x + x.w > l.x).sort((a, b) => a.y - b.y)[0];
-      const hit = side || below; if (hit) { hit.used = true; v = hit.t; }
+      const below = free.filter(x => under(x) && x.x < l.x + l.w && x.x + x.w > l.x).sort((a, b) => a.y - b.y)[0];
+      const hit = col || side || below; if (hit) { hit.used = true; v = hit.t; }
     }
     if (v && !o[k]) o[k] = v;
   }
-  const rest = L.filter(l => !l.used);
   if (/\bSEY\b/.test(all) && !o.roaster) o.roaster = 'SEY';
+  // 名稱：SEY 的名字在左上角第一行；其他豆卡取字明顯最大的一行，沒有就取最上面那行
+  const cand = L.filter(l => !l.used && /[A-Za-z一-鿿]{2}/.test(l.t) && l.t.length <= 48 && !/coffee roasters?$/i.test(l.t) && !Object.keys(CN).some(c => c.toLowerCase() === l.t.toLowerCase()));
+  const hs = cand.map(l => l.h).sort((a, b) => a - b), tall = [...cand].sort((a, b) => b.h - a.h)[0];
+  const head = o.roaster !== 'SEY' && tall && tall.h > hs[hs.length >> 1] * 1.4 ? tall : cand[0];
+  let lot = '', v0 = '';
+  if (head) { // 名字下面靠左對齊的幾行：莊園或批次、「品種 - 處理法」、國家
+    head.used = true; let last = head;
+    for (const l of L.filter(x => !x.used && !x.lab && x.y > head.y)) {
+      if (Math.abs(l.x - head.x) > Math.max(head.w, l.w) * .2 || l.y - (last.y + last.h) > last.h * 2.2) continue;
+      last = l; const c = Object.keys(CN).find(c => c.toLowerCase() === l.t.toLowerCase());
+      if (c) { o.origin ||= CN[c]; l.used = true; break; }
+      if (l.t !== l.t.toUpperCase()) break; // 不是全大寫就是內文了
+      l.used = true;
+      if (proc(l.t)) { o.process ||= proc(l.t); v0 ||= l.t.replace(/\b(white |red |yellow |black )?(washed|natural|honey|anaerobic|carbonic)\b.*$/i, '').replace(/[\s\-–—]+$/, ''); }
+      else if (/^(lot\b|#)|\bselection$/i.test(l.t)) lot ||= title(l.t);
+      else o.farm ||= l.t;
+    }
+  }
+  const rest = L.filter(l => !l.used);
   const cs = Object.keys(CN).filter(c => new RegExp('\\b' + c + '\\b', 'i').test(all));
   if (o.origin) { const c = Object.keys(CN).find(c => new RegExp('\\b' + c + '\\b', 'i').test(o.origin)); if (c) o.origin = CN[c]; } else if (cs.length) o.origin = cs.map(c => CN[c]).join('、');
   if (o.process) o.process = proc(o.process) || o.process.slice(0, 40); else if (proc(all)) o.process = proc(all);
+  if (!o.variety && v0 && !/\d/.test(v0)) o.variety = v0;
+  if (o.altitude) o.altitude = o.altitude.replace(/(?<=\d)[oO]/g, '0').replace(/(?<=\d)[lI]/g, '1');
   const alt = /(\d[\d,.]{2,5})(?:\s*[-–~至]\s*(\d[\d,.]{2,5}))?\s*(?:m\.?a\.?s\.?l\.?|公尺|meters?|m\b)/i.exec(o.altitude || '') || /(\d[\d,.]{2,5})(?:\s*[-–~至]\s*(\d[\d,.]{2,5}))?\s*(?:m\.?a\.?s\.?l\.?|公尺|meters)/i.exec(all);
-  if (alt) o.altitude = [alt[1], alt[2]].filter(Boolean).map(x => x.replace(/[,.]/g, '')).join('–'); else if (o.altitude) o.altitude = o.altitude.replace(/[^\d–\-~ ]/g, '').trim();
+  if (alt) o.altitude = [alt[1], alt[2]].filter(Boolean).map(x => x.replace(/[,.]/g, '')).join('–'); else if (o.altitude) o.altitude = o.altitude.replace(/[,.](?=\d{3})/g, '').replace(/[^\d–\-~ ]/g, '').trim();
   const rd0 = cardDate(o.roastDate || '') || cardDate(rest.filter(l => /roast|烘/i.test(l.t)).map(l => l.t).join(' ')); if (rd0) o.roastDate = rd0; else delete o.roastDate;
   const g = grams(o.weight || '') || grams(rest.map(l => l.t).filter(t => /^\s*(?:net\b.*)?[\d.]+\s*(?:g|oz|kg)\b/i.test(t)).join(' ')); if (g) o.weight = String(g); else delete o.weight;
-  if (!o.flavor) { const m = /in the cup,? we find ([^.]+)\./i.exec(all.replace(/\n/g, ' ')); if (m) o.flavor = m[1].trim(); }
+  if (!o.harvest) { const h = rest.find(l => /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,? ?20\d\d$/i.test(l.t)); if (h) { h.used = true; o.harvest = h.t; } } // 標題沒認到時，單獨一行的「月份 年」就是採收期
+  // 內文：靠左對齊、行距連續的幾行接成一段，「In the cup we find …」那一段的最後就是風味
+  const paras = []; for (const l of rest) { const p = paras.find(p => { const z = p[p.length - 1]; return Math.abs(l.x - z.x) < Math.max(l.w, z.w) * .08 && l.y > z.y && l.y - (z.y + z.h) < z.h * 1.6; }); if (p) p.push(l); else paras.push([l]); }
+  const story = paras.map(p => p.map(l => l.t).join(' ')).find(t => /in the cup,? we\s+f\w{1,3}\b/i.test(t)) || '';
+  if (!o.flavor && story) { const tail = story.replace(/^.*in the cup,? we\s+f\w{1,3}\s+/i, ''); o.flavor = (/^(.+?\band\s+[^.,;，]+)/i.exec(tail) || [0, tail.split(/\.(?:\s|$)/)[0]])[1].replace(/^.*\bprofile of\s+/i, ''); }
   if (o.flavor) o.flavor = o.flavor.replace(/^,?\s*we find\s+/i, '').replace(/\.\s*$/, '');
-  if (o.flavor) o.flavor = o.flavor.split(/\s*[,;、，·•|/]\s*|\s+and\s+/i).map(x => x.replace(/^and\s+/i, '').trim()).filter(Boolean).slice(0, 8).join('、');
+  if (o.flavor) o.flavor = o.flavor.split(/\s*[,.;、，·•|/]\s*|\s+and\s+/i).map(x => x.replace(/^and\s+/i, '').trim()).filter(Boolean).slice(0, 8).join('、');
   if (/\bdecaf|低因/i.test(all)) o.decaf = true;
-  // 名稱：有生產者就用生產者，否則取字最大的一行（通常是卡片上最顯眼的名字）
-  const big = rest.filter(l => /[A-Za-z一-鿿]{2}/.test(l.t) && l.t.length <= 48 && !/^sey\b|coffee roasters?$/i.test(l.t) && !Object.keys(CN).some(c => c.toLowerCase() === l.t.toLowerCase())).sort((a, b) => b.h - a.h)[0];
-  o.name = o.producer || big?.t || '';
-  if (!o.producer && o.roaster === 'SEY' && big) o.producer = big.t; // SEY 的豆卡，最大的字就是生產者
-  // 全大寫的英文改成一般寫法，比較好讀
-  for (const k of ['name', 'producer', 'farm', 'region', 'variety']) if (o[k] && /[A-Z]{3}/.test(o[k]) && o[k] === o[k].toUpperCase()) o[k] = o[k].toLowerCase().replace(/(^|[\s\-/])([a-z\u00e0-\u00ff])/g, (m, p, c) => p + c.toUpperCase());
-  if (o.name && o.variety && o.name.length + o.variety.length < 40 && !o.name.includes(o.variety)) o.name += ' ' + o.variety.split(/[,、/]/)[0].trim();
-  o.notes = '豆卡原文：\n' + all;
+  o.name = o.producer || head?.t || '';
+  if (!o.producer && o.roaster === 'SEY' && head) o.producer = head.t; // SEY 的豆卡，名字就是生產者
+  for (const k of ['name', 'producer', 'farm', 'region', 'variety']) if (o[k]) o[k] = title(o[k]);
+  if (lot && o.name) o.name += ' ' + lot;
+  if (o.name && o.variety && o.name.length + o.variety.length < 44 && !o.name.includes(o.variety)) o.name += ' ' + o.variety.split(/[,、/]/)[0].trim();
+  o.notes = story || '豆卡原文：\n' + all;
   for (const k in o) if (o[k] === '' || o[k] == null) delete o[k];
   return o;
 }
-// 一張照片裡有好幾張豆卡時，把文字依卡片分組：看重複出現的欄位標題（例如 VARIETAL 出現 3 次就是 3 張），
-// 其他文字歸到最近的那一張。標題沒重複時才用 App 找到的卡片外框（每行的 c），外框實測不如標題準。
+// 一張照片裡有好幾張豆卡時，把文字依卡片分組。同一家的豆卡版面相同：每張都有的東西（SEY 標誌、REGION、HARVEST…）
+// 出現幾次就是幾張；再用「這些東西之間的相對位置每張都一樣」把它們配成一張一張，得到每張卡的範圍，其他文字歸到最近的那張。
+// 版面沒有重複的東西時（例如不同烘豆商的卡）分不出來，會當成一張。
 function splitCards(lines, ratio = 1) {
-  const L = (lines || []).filter(l => String(l.t || '').trim()), box = g => { const x0 = Math.min(...g.map(l => l.x)), y0 = Math.min(...g.map(l => l.y)); return { x0, y0, x1: Math.max(...g.map(l => l.x + l.w)), y1: Math.max(...g.map(l => l.y + l.h)) }; };
+  const L = (lines || []).filter(l => String(l.t || '').trim()), at = l => [l.x * ratio, l.y + l.h / 2];
+  const box = g => { const x0 = Math.min(...g.map(l => l.x)), y0 = Math.min(...g.map(l => l.y)); return { x0, y0, x1: Math.max(...g.map(l => l.x + l.w)), y1: Math.max(...g.map(l => l.y + l.h)) }; };
   const far = (l, b) => { const cx = l.x + l.w / 2, cy = l.y + l.h / 2; return Math.hypot(Math.max(b.x0 - cx, 0, cx - b.x1) * ratio, Math.max(b.y0 - cy, 0, cy - b.y1)); };
-  const near = (gs, l) => gs.map(g => [far(l, box(g)), g]).sort((a, b) => a[0] - b[0])[0];
+  const sets = {}; L.forEach(l => { const k = LOGO.test(String(l.t).trim()) ? '@logo' : labelOf(l.t)?.[0]; if (k) (sets[k] ||= []).push(l); });
+  const cnt = Object.values(sets).map(a => a.length).sort((a, b) => b - a), n = cnt[1] || 0; // 取第二多的次數：至少兩種東西都出現這麼多次才算數，字被反光蓋掉少認到一兩個也沒關係
+  if (n < 2) return [L];
   let gs;
   {
-    const labs = L.map(l => ({ l, k: LABELS.find(([, re]) => re.test(String(l.t).trim()))?.[0] })).filter(x => x.k), cnt = {}, freq = {};
-    labs.forEach(x => { cnt[x.k] = (cnt[x.k] || 0) + 1; }); Object.values(cnt).forEach(c => { freq[c] = (freq[c] || 0) + 1; });
-    const n = +Object.keys(freq).sort((a, b) => freq[b] - freq[a] || b - a)[0] || 0;
-    if (n < 2) { // 標題沒有重複（例如不同烘豆商的卡），才用 App 找到的外框
-      const byC = new Map(); L.forEach(l => { if (l.c >= 0) byC.set(l.c, [...(byC.get(l.c) || []), l]); });
-      gs = [...byC.values()].filter(g => g.length >= 5); if (gs.length < 2) return [L];
-    } else {
-    const key = Object.keys(cnt).find(k => cnt[k] === n);
-    gs = labs.filter(x => x.k === key).map(x => [x.l]);
-    labs.filter(x => x.k !== key).forEach(x => near(gs, x.l)[1].push(x.l));
-    const own = new Map(); gs.forEach(g => g.forEach(l => own.set(l, g)));
-    for (const v of L) { // 標題右邊同一列的值，跟著左邊最近的標題走
-      if (own.has(v)) continue;
-      const left = labs.map(x => x.l).filter(l => l.x + l.w <= v.x + v.w * .2 && Math.abs((l.y + l.h / 2) - (v.y + v.h / 2)) < Math.max(l.h, v.h) * .6).sort((a, b) => b.x - a.x)[0];
-      if (left) { own.get(left).push(v); own.set(v, own.get(left)); }
+    const key = Object.keys(sets).find(k => sets[k].length === n), P = sets[key].map(at), tol = .06; gs = sets[key].map(l => [l]);
+    for (const k in sets) {
+      if (k === key || sets[k].length < 2 || sets[k].length > n + 1) continue;
+      const Q = sets[k].map(at), ds = P.flatMap(p => Q.map(q => [q[0] - p[0], q[1] - p[1]]));
+      const d = ds.map(d => [ds.filter(e => Math.hypot(e[0] - d[0], e[1] - d[1]) < tol).length, -Math.hypot(d[0], d[1]), d]).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0][2]; // 出現最多次的相對位置
+      Q.forEach((q, j) => { const [e, i] = P.map((p, i) => [Math.hypot(q[0] - p[0] - d[0], q[1] - p[1] - d[1]), i]).sort((a, b) => a[0] - b[0])[0]; if (e < tol * 1.5) gs[i].push(sets[k][j]); });
     }
   }
-  }
   const has = new Set(gs.flat()); let rest = L.filter(l => !has.has(l));
-  while (rest.length) { const [, l, g] = rest.map(l => { const [d, g] = near(gs, l); return [d, l, g]; }).sort((a, b) => a[0] - b[0])[0]; g.push(l); rest = rest.filter(x => x !== l); } // 從最近的開始歸，卡片範圍會慢慢長大
+  while (rest.length) { const [, l, g] = rest.map(l => { const [d, g] = gs.map(g => [far(l, box(g)), g]).sort((a, b) => a[0] - b[0])[0]; return [d, l, g]; }).sort((a, b) => a[0] - b[0])[0]; g.push(l); rest = rest.filter(x => x !== l); } // 從最近的開始歸，卡片範圍會慢慢長大
   return gs.sort((a, b) => { const A = box(a), B = box(b); return Math.abs(A.y0 - B.y0) > (A.y1 - A.y0) * .5 ? A.y0 - B.y0 : A.x0 - B.x0; });
 }
 // 照片先縮到長邊 3600px 再交給 App：一張照片拍好幾張豆卡時字很小，縮太多會認不出來
@@ -112,22 +142,37 @@ A.scanBean = () => {
   f.oncancel = () => f.remove();
   f.onchange = async () => {
     const file = f.files?.[0]; f.remove(); if (!file) return;
-    toast('辨識中…');
+    toast('辨識中…'); clearTimeout(stage?.timer); stage = null;
     try { webkit.messageHandlers.ocr.postMessage({ id: ++scanId, data: await shrink(file) }); } catch { toast('照片讀不到，請再試一次'); }
   };
   document.body.append(f); f.click();
 };
+let stage = null; // 好幾張卡時的第二段：{ groups: 第一段分好的每張卡, timer }
+const addMany = many => { // 好幾張：列出來確認後一次加入，之後可以點進去各自修改
+  const old = new Set(db.beans.map(b => b.name + '|' + (b.roastDate || ''))), add = many.filter(o => !old.has(o.name + '|' + (o.roastDate || ''))), dup = many.length - add.length;
+  if (!add.length) return toast('這幾張豆卡都已經加過了');
+  if (!confirm(`讀到 ${many.length} 張豆卡${dup ? `（${dup} 張已經加過，會略過）` : ''}：\n${add.map((o, i) => `${i + 1}. ${o.name}`).join('\n')}\n\n要全部加入豆子嗎？加入後可以點進去修改。`)) return;
+  const prev = db.beans; db.beans = [...add.map(o => ({ id: uid(), ...o })), ...prev];
+  if (!save()) { db.beans = prev; return; }
+  go('beans'); toast(`已加入 ${add.length} 包豆子`);
+};
+const good = gs => gs.map(parseCard).filter(o => o.name && Object.keys(o).length > 3);
 globalThis.kakaOcr = (id, lines) => {
   if (id !== scanId) return;
+  if (stage) { // 第二段回來了：每行已經標好是第幾張（c）。某張放大後反而讀不到東西就用第一段的結果
+    const { groups, timer } = stage; stage = null; clearTimeout(timer);
+    const fine = groups.map((g, i) => { const z = (Array.isArray(lines) ? lines : []).filter(l => l.c === i); return z.length >= g.length * .6 ? z : g; });
+    return addMany(good(fine));
+  }
   if (!Array.isArray(lines) || !lines.length) return toast('看不出文字，靠近一點、亮一點再拍一次');
-  const many = splitCards(lines, ratio).map(parseCard).filter(o => o.name && Object.keys(o).length > 3);
-  if (many.length > 1) { // 好幾張：列出來確認後一次加入，之後可以點進去各自修改
-    const old = new Set(db.beans.map(b => b.name + '|' + (b.roastDate || ''))), add = many.filter(o => !old.has(o.name + '|' + (o.roastDate || ''))), dup = many.length - add.length;
-    if (!add.length) return toast('這幾張豆卡都已經加過了');
-    if (!confirm(`讀到 ${many.length} 張豆卡${dup ? `（${dup} 張已經加過，會略過）` : ''}：\n${add.map((o, i) => `${i + 1}. ${o.name}`).join('\n')}\n\n要全部加入豆子嗎？加入後可以點進去修改。`)) return;
-    const prev = db.beans; db.beans = [...add.map(o => ({ id: uid(), ...o })), ...prev];
-    if (!save()) { db.beans = prev; return; }
-    go('beans'); return toast(`已加入 ${add.length} 包豆子`);
+  const groups = splitCards(lines, ratio);
+  if (groups.length > 1 && good(groups).length > 1) {
+    // 好幾張同框時字很小：請 App 把每張卡各自裁下來放大再辨識一次，準很多。舊版 App 不會回應，等不到就用第一段的結果
+    const pad = .012, crops = groups.map(g => { const x0 = Math.max(0, Math.min(...g.map(l => l.x)) - pad), y0 = Math.max(0, Math.min(...g.map(l => l.y)) - pad * ratio); return [x0, y0, Math.min(1, Math.max(...g.map(l => l.x + l.w)) + pad) - x0, Math.min(1, Math.max(...g.map(l => l.y + l.h)) + pad * ratio) - y0]; });
+    const my = ++scanId; stage = { groups, timer: setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, 20000) };
+    toast(`找到 ${groups.length} 張豆卡，仔細辨識中…`);
+    try { webkit.messageHandlers.ocr.postMessage({ id: my, crops }); } catch { clearTimeout(stage.timer); stage = null; addMany(good(groups)); }
+    return;
   }
   const o = parseCard(lines); start('bean', { id: uid(), ...o }); draft.was = ''; saveDraft(); // 掃出來的內容算「改過」，取消時會先問
   toast(o.name ? '已填好，請檢查後儲存' : '只讀到部分文字，請補上名稱');

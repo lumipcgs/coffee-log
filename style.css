@@ -202,3 +202,4 @@ main:has(.send){padding-bottom:0}.pr button{padding:0 13px}
 
 .cbar{display:flex!important;flex-wrap:nowrap;align-items:center}.cbar>.plain{flex:none;width:46px}.cbar .who{flex:0 1 auto;display:flex}.safe{justify-content:center;margin:24px 0}
 #app.calm.enter>*,#app.calm.enter #list>*,#app.calm.enter .shelf>*,#app.calm.enter .shops>*{animation:none}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;font-weight:600}.gbtn svg{width:20px;height:20px;flex:none}.gbtn+.mute{margin:8px 0 0}.or{text-align:center;color:var(--mute);font-size:14px;margin:18px 0 12px}

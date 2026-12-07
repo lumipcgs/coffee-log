@@ -119,7 +119,26 @@ function postCard(p) {
 /* ---------- 頁面 ---------- */
 function authPage() {
   const up = authMode === 'up';
-  return `<section class="hero authhero" style="${art([0], 'friends')}"><div class="ht"><h1>和朋友一起<br>喝咖啡</h1></div></section><form class="card" data-f="auth"><div class="seg"><button type="button" data-a="authMode" data-v="in" class="${up ? '' : 'on'}">登入</button><button type="button" data-a="authMode" data-v="up" class="${up ? 'on' : ''}">註冊</button></div><label class="af"><span>email</span><input id="email" type="email" autocomplete="username" autocapitalize="none" required></label><label class="af"><span>密碼</span><input id="pass" type="password" minlength="8" maxlength="72" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>${up ? '<label class="agree"><input id="agree" type="checkbox" required><span>我知道咖啡紀錄、豆子和杯測會備份到雲端；只有我勾選分享的咖啡，朋友才看得到。服務管理者可接觸資料庫內容。</span></label>' : ''}<button class="pri" style="width:100%">${up ? '建立帳號' : '登入'}</button><p class="mute">${up ? '密碼至少 8 個字，請存進手機的密碼管理。目前沒有忘記密碼信。' : '不登入也能照常記錄，資料只留在這支手機。'}</p>${up ? '' : '<p class="bye">還不是會員嗎？<button type="button" data-go="log">請你離開</button></p>'}</form>`;
+  return `<section class="hero authhero" style="${art([0], 'friends')}"><div class="ht"><h1>和朋友一起<br>喝咖啡</h1></div></section><form class="card" data-f="auth"><button type="button" class="gbtn" data-a="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>用 Google 登入</button><p class="mute">第一次用 Google 登入會自動建立帳號，咖啡紀錄會備份到雲端。</p><p class="or">或用 email</p><div class="seg"><button type="button" data-a="authMode" data-v="in" class="${up ? '' : 'on'}">登入</button><button type="button" data-a="authMode" data-v="up" class="${up ? 'on' : ''}">註冊</button></div><label class="af"><span>email</span><input id="email" type="email" autocomplete="username" autocapitalize="none" required></label><label class="af"><span>密碼</span><input id="pass" type="password" minlength="8" maxlength="72" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>${up ? '<label class="agree"><input id="agree" type="checkbox" required><span>我知道咖啡紀錄、豆子和杯測會備份到雲端；只有我勾選分享的咖啡，朋友才看得到。服務管理者可接觸資料庫內容。</span></label>' : ''}<button class="pri" style="width:100%">${up ? '建立帳號' : '登入'}</button><p class="mute">${up ? '密碼至少 8 個字，請存進手機的密碼管理。目前沒有忘記密碼信。' : '不登入也能照常記錄，資料只留在這支手機。'}</p>${up ? '' : '<p class="bye">還不是會員嗎？<button type="button" data-go="log">請你離開</button></p>'}</form>`;
+}
+/* ---------- Google 登入（PKCE）：跳去 Google，回來時網址帶 ?code=，用 code 換登入憑證 ---------- */
+const PKEY = 'coffeelog.pkce';
+const b64u = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function googleGo() {
+  if (!(await http('/auth/v1/settings'))?.external?.google) return toast('Google 登入還沒開通');
+  const v = b64u(crypto.getRandomValues(new Uint8Array(32))), c = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  const app = window.KAKA_APP && window.webkit?.messageHandlers?.login; // iOS App：Google 不准在 App 內嵌網頁登入，交給系統登入視窗
+  localStorage.setItem(PKEY, v);
+  const u = `${CL.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(app ? 'kakamap://auth' : location.origin + location.pathname)}&code_challenge=${c}&code_challenge_method=s256`;
+  if (app) app.postMessage(u); else location.href = u;
+}
+async function googleBack() {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), code = q.get('code'), err = q.get('error') || h.get('error');
+  if ((!code && !err) || !cloudOn) return;
+  history.replaceState(null, '', location.pathname); view = { p: 'friends' }; render();
+  const v = localStorage.getItem(PKEY); localStorage.removeItem(PKEY);
+  if (err || !v) return toast(err === 'access_denied' ? '已取消登入' : 'Google 登入沒有成功，請再試一次');
+  try { setAuth(await http('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: code, code_verifier: v } })); render(); await loadMe(); render(); } catch (e) { toast(why(e)); }
 }
 let shot; // 還沒儲存的新照片：undefined＝沒改，null＝移除
 async function shrink(file) {
@@ -193,6 +212,7 @@ Object.assign(PAGES, { friends: friendsPage, people: peoplePage, me: mePage });
 for (const k of Object.keys(PAGES)) if (!['me', 'friends'].includes(k)) { const f = PAGES[k]; PAGES[k] = () => { shot = undefined; return f(); }; }
 Object.assign(A, {
   noPhoto() { shot = null; paintFace(); },
+  google() { googleGo().catch(() => toast('連不上，請確認網路')); },
   authMode(v) { const e = $('#email').value; authMode = v; render(false); $('#email').value = e; },
   retryMe: guard(loadMe), reload() { busy = false; loadFeed(); }, moreFeed() { loadFeed(true); },
   async syncNow() { $('#cloud').textContent = '備份中…'; await sync(); },
@@ -232,5 +252,5 @@ let lastPull = 0;
 function wakeCloud() { if (!cloudOn || !auth || document.hidden) return; if (!me()) { if ($('#pface')) return; loadMe().catch(() => { }); return; } if (Date.now() - lastPull < 30000) return; lastPull = Date.now(); sync(); if (view.p === 'friends' || !feed) loadFeed(); }
 document.addEventListener('visibilitychange', wakeCloud); addEventListener('online', () => { lastPull = 0; wakeCloud(); });
 addEventListener('hashchange', openFriendLink);
-openFriendLink(); wakeCloud();
+openFriendLink(); wakeCloud(); addEventListener('DOMContentLoaded', googleBack);
 if (cloudOn && localStorage.getItem(IKEY)) useInvite();

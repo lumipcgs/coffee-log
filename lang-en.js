@@ -462,6 +462,12 @@ email 或密碼不對|Wrong email or password
 建立帳號|Create account
 密碼至少 8 個字，請存進手機的密碼管理。目前沒有忘記密碼信。|At least 8 characters. Save it in your password manager; there is no reset email yet.
 不登入也能照常記錄，資料只留在這支手機。|You can log without an account. Data stays on this phone.
+用 Google 登入|Sign in with Google
+第一次用 Google 登入會自動建立帳號，咖啡紀錄會備份到雲端。|The first Google sign-in creates an account, and your coffee log is backed up to the cloud.
+或用 email|or with email
+已取消登入|Sign-in cancelled
+Google 登入還沒開通|Google sign-in is not available yet
+Google 登入沒有成功，請再試一次|Google sign-in failed. Please try again.
 還不是會員嗎？|Not a member?
 請你離開|Please leave
 這張照片讀不到，請換一張|Can't read this photo. Try another

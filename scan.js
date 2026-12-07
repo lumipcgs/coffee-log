@@ -105,6 +105,24 @@ function parseCard(lines) {
 // 一張照片裡有好幾張豆卡時，把文字依卡片分組。同一家的豆卡版面相同：每張都有的東西（SEY 標誌、REGION、HARVEST…）
 // 出現幾次就是幾張；再用「這些東西之間的相對位置每張都一樣」把它們配成一張一張，得到每張卡的範圍，其他文字歸到最近的那張。
 // 版面沒有重複的東西時（例如不同烘豆商的卡）分不出來，會當成一張。
+// 排成格子的豆卡：用每張卡的 SEY 標誌排出行和列，某一格沒有標誌（太糊、第一段讀不到字）就照其他卡的位置和大小把那一格裁出來
+function gridGaps(lines, groups, pad = 0) {
+  const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+  const logos = lines.filter(l => LOGO.test(String(l.t).trim())), boxes = [];
+  for (const l of logos) { const g = groups.find(g => g.includes(l)); if (g) boxes.push({ l, x0: Math.min(...g.map(z => z.x)), y0: Math.min(...g.map(z => z.y)), x1: Math.max(...g.map(z => z.x + z.w)), y1: Math.max(...g.map(z => z.y + z.h)) }); }
+  if (boxes.length < 3) return [];
+  const W = med(boxes.map(b => b.x1 - b.x0)), H = med(boxes.map(b => b.y1 - b.y0)), dx = med(boxes.map(b => b.x0 - b.l.x)), dy = med(boxes.map(b => b.y0 - b.l.y));
+  const clus = (vs, tol) => { const c = []; for (const v of [...vs].sort((a, b) => a - b)) { const k = c.find(k => Math.abs(med(k) - v) < tol); if (k) k.push(v); else c.push([v]); } return c.map(med); };
+  const cols = clus(logos.map(l => l.x), W * .4), rows = clus(logos.map(l => l.y), H * .4), out = [];
+  const apart = (a, d) => a.every((v, i) => !i || v - a[i - 1] > d * .75); // 真的排成格子時，相鄰兩列（行）至少隔一張卡；交錯擺的就不算
+  if (cols.length < 2 || rows.length < 2 || cols.length * rows.length > 12 || logos.length >= cols.length * rows.length || !apart(cols, W) || !apart(rows, H)) return [];
+  for (const y of rows) for (const x of cols) {
+    if (logos.some(l => Math.abs(l.x - x) < W * .4 && Math.abs(l.y - y) < H * .4)) continue;
+    const x0 = Math.max(0, x + dx - pad), y0 = Math.max(0, y + dy - pad), x1 = Math.min(1, x + dx + W + pad), y1 = Math.min(1, y + dy + H + pad);
+    if (x1 - x0 > W * .5 && y1 - y0 > H * .5) out.push([x0, y0, x1 - x0, y1 - y0]); // 大半在照片外的就算了
+  }
+  return out;
+}
 function splitCards(lines, ratio = 1) {
   const L = (lines || []).filter(l => String(l.t || '').trim()), at = l => [l.x * ratio, l.y + l.h / 2];
   const box = g => { const x0 = Math.min(...g.map(l => l.x)), y0 = Math.min(...g.map(l => l.y)); return { x0, y0, x1: Math.max(...g.map(l => l.x + l.w)), y1: Math.max(...g.map(l => l.y + l.h)) }; };
@@ -218,8 +236,9 @@ globalThis.kakaOcr = (id, lines) => {
   if (groups.length > 1 && good(groups).length > 1) {
     // 好幾張同框時字很小：請 App 把每張卡各自裁下來放大再辨識一次，準很多。舊版 App 不會回應，等不到就用第一段的結果
     const pad = .012, crops = groups.map(g => { const x0 = Math.max(0, Math.min(...g.map(l => l.x)) - pad), y0 = Math.max(0, Math.min(...g.map(l => l.y)) - pad * ratio); return [x0, y0, Math.min(1, Math.max(...g.map(l => l.x + l.w)) + pad) - x0, Math.min(1, Math.max(...g.map(l => l.y + l.h)) + pad * ratio) - y0]; });
-    const my = ++scanId; stage = { groups, timer: setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, native() ? 20000 : 240000) };
-    toast(`找到 ${groups.length} 張豆卡，仔細辨識中…`);
+    const gaps = gridGaps(lines, groups, pad); crops.push(...gaps); // 格子裡缺的那幾格也裁下來試試，第一段沒有它的字，所以後備是空的
+    const my = ++scanId; stage = { groups: [...groups, ...gaps.map(() => [])], timer: setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, native() ? 20000 : 240000) };
+    toast(`找到 ${crops.length} 張豆卡，仔細辨識中…`);
     try { ocrPost({ id: my, crops }); } catch { clearTimeout(stage.timer); stage = null; addMany(good(groups)); }
     return;
   }

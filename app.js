@@ -311,13 +311,15 @@ let go = function (p, id) {
 const elapsed = () => ((draft?.base || 0) + (draft?.start ? Date.now() - draft.start : 0)) / 1000;
 async function wake(on) { try { if (on) lock = await navigator.wakeLock?.request('screen'); else { await lock?.release(); lock = null; } } catch { } }
 const blank = t => ({ id: uid(), type: t, at: now(), steps: [], flavors: [], sense: {}, rating: 0 });
-function start(kind, o, edit) { if (draft?.kind === 'brew' && kind === 'brew' && !confirm('有一筆還沒存的紀錄，要捨棄嗎？')) return go('form'); wake(false); draft = { kind, o: structuredClone(o), edit, base: 0 }; if (kind === 'brew' && !edit) draft.o.share = !!globalThis.defaultShare?.(); saveDraft(); go('form'); }
+function start(kind, o, edit) { if (draft?.kind === 'brew' && kind === 'brew' && touched() && !confirm('有一筆還沒存的紀錄，要捨棄嗎？')) return go('form'); wake(false); draft = { kind, o: structuredClone(o), edit, base: 0 }; if (kind === 'brew' && !edit) draft.o.share = !!globalThis.defaultShare?.(); draft.was = JSON.stringify(draft.o); saveDraft(); go('form'); }
+// 什麼都沒改就不用問「不儲存就離開嗎」
+const touched = () => !!draft && (draft.was !== JSON.stringify(draft.o) || !!draft.base || !!draft.start);
 function done(p, id) { draft = null; saveDraft(); wake(false); go(p, id); }
 
 const A = {
   newBrew() { if (draft?.kind === 'brew') return go('form'); const l = sorted().find(b => b.type === 'home'), b = blank('home'); if (l) for (const k of ['method', 'grinder', 'filter', 'waterType', 'ppm', 'dose', 'water', 'temp']) if (l[k] && (k !== 'method' || [...METHODS, ...myMethods()].includes(l[k]))) b[k] = l[k]; start('brew', b); },
   resume: () => go('form'),
-  cancel() { const p = draft.kind === 'bean' ? 'beans' : 'log'; if (confirm('不儲存就離開嗎？')) done(p); },
+  cancel() { const p = draft.kind === 'bean' ? 'beans' : 'log'; if (!touched() || confirm('不儲存就離開嗎？')) done(p); },
   type(v) { draft.o.type = v; saveDraft(); document.documentElement.dataset.nav = 'tab'; morph(() => render(false)); },
   drink(v) { draft.o.drink = v; saveDraft(); render(false); },
   addMethod() { const v = prompt('濾杯或沖煮方式')?.trim().slice(0, 30); if (!v) return; if (!METHODS.includes(v) && !myMethods().includes(v) && !put(MTKEY, [...myMethods(), v])) return; A.method(v); },

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>咖咖地圖 隱私權政策</title>
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f7f5f2;--ink:#1d1f20;--mute:#62676b;--line:#dcd8d2}
+@media (prefers-color-scheme:dark){:root{--bg:#131516;--ink:#ececea;--mute:#a2a7ab;--line:#2c3033}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:680px;margin:0 auto;padding:40px 16px 64px}
+h1{font-size:28px;line-height:1.3;margin:0 0 6px}h2{font-size:19px;margin:36px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
+p,li{margin:8px 0}ul{padding-left:1.3em}.mute{color:var(--mute);font-size:15px}a{color:inherit;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>咖咖地圖 隱私權政策</h1>
+<p class="mute">最後更新：2026 年 12 月 6 日</p>
+<p>咖咖地圖（網站 <a href="https://lumipcgs.github.io/coffee-log/">lumipcgs.github.io/coffee-log</a> 和 iOS App）是個人開發的咖啡紀錄工具。這頁說明我們存了哪些資料、存在哪裡，以及怎麼刪除。</p>
+
+<h2>不登入的時候</h2>
+<p>你的咖啡紀錄、豆子、杯測和店家都只存在你這支手機（瀏覽器的本機儲存空間），不會傳到我們的伺服器。刪除 App 或清除網站資料，這些紀錄就會一起消失，請記得先用「匯出備份」。</p>
+
+<h2>登入之後會存到雲端的資料</h2>
+<p>登入後，資料存放在我們使用的雲端資料庫服務 Supabase：</p>
+<ul>
+<li><b>帳號</b>：你的 email。用 Google 登入時，Google 會提供你的 email 和基本資料（名字、頭像網址），只用來登入。</li>
+<li><b>雲端備份</b>：咖啡紀錄、豆子、杯測和店家清單，讓你換手機也能找回。</li>
+<li><b>個人檔案</b>：你填的名字、ID、自我介紹、顏色和頭像照片。</li>
+<li><b>朋友功能</b>：朋友關係、邀請連結、你選擇分享的咖啡、按讚、留言、聊天訊息、群組、封鎖名單和對戰紀錄。</li>
+<li><b>位置分享</b>：只有你自己打開時才會存，而且只存行政區名稱和天氣，不存精確座標；朋友在 24 小時後就看不到。</li>
+</ul>
+<p>你沒有勾選分享的咖啡，朋友看不到。服務管理者在維護時可以接觸資料庫的內容。</p>
+
+<h2>會用到的其他服務</h2>
+<ul>
+<li><b>定位</b>：你使用「抓位置」功能時，手機的座標會送到 BigDataCloud（換成地名）和 Open-Meteo（查天氣），我們自己不保存座標。</li>
+<li><b>團體杯測</b>：杯測內容會先用邀請連結裡的金鑰加密，再經過 ntfy.sh 轉送，轉送服務看不到內容。</li>
+<li><b>字體</b>：網頁字體來自 Google Fonts。</li>
+</ul>
+
+<h2>我們不做的事</h2>
+<ul>
+<li>沒有廣告，也沒有追蹤或分析工具。</li>
+<li>不販賣、不出租你的資料，也不拿來做其他用途。</li>
+</ul>
+
+<h2>刪除資料</h2>
+<p>到「朋友 → 個人檔案 → 刪除帳號」，就會永久刪除你的帳號、雲端備份、分享、留言、聊天訊息和朋友關係，無法復原。手機上的紀錄會保留，要清掉的話，刪除 App 或清除網站資料即可。</p>
+
+<h2>聯絡我們</h2>
+<p>對隱私權有任何問題，請到 <a href="https://github.com/lumipcgs/coffee-log/issues">GitHub</a> 留言給我們。政策如果有修改，會更新這一頁和上面的日期。</p>
+</main>
+</body>
+</html>

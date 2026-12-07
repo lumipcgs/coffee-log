@@ -59,7 +59,9 @@ function parseCard(lines) {
   // 名稱：SEY 的名字在左上角第一行；其他豆卡取字明顯最大的一行，沒有就取最上面那行
   const cand = L.filter(l => !l.used && /[A-Za-z一-鿿]{2}/.test(l.t) && l.t.length <= 48 && !/coffee roasters?$/i.test(l.t) && !Object.keys(CN).some(c => c.toLowerCase() === l.t.toLowerCase()));
   const hs = cand.map(l => l.h).sort((a, b) => a - b), tall = cand.filter(l => /[一-鿿]{2}/.test(l.t) || (l.t.match(/[A-Za-z]/g) || []).length >= 4).sort((a, b) => b.h - a.h)[0]; // 圖案誤讀成的短字（像「& oor」）不算
-  const head = o.roaster !== 'SEY' && tall && tall.h > hs[hs.length >> 1] * 1.4 ? tall : cand[0];
+  // SEY 的名字跟右上角的 logo 同一排，比 logo 還高的是照片邊緣誤讀出來的字
+  const logo = L.find(l => LOGO.test(l.t)), top = logo ? cand.filter(l => l.y + l.h > logo.y - logo.h)[0] : null;
+  const head = o.roaster !== 'SEY' && tall && tall.h > hs[hs.length >> 1] * 1.4 ? tall : o.roaster === 'SEY' && top ? top : cand[0];
   let lot = '', v0 = '';
   if (head) { // 名字下面靠左對齊的幾行：莊園或批次、「品種 - 處理法」、國家
     head.used = true; let last = head;
@@ -123,10 +125,27 @@ function gridGaps(lines, groups, pad = 0) {
   }
   return out;
 }
+// 豆卡排成格子時（logo 排成幾列幾行），直接找卡和卡之間的空隙來切：網頁版的 Tesseract 常漏掉很多標題，數標題分不出來，
+// 但 logo 幾乎都認得到，就算少了幾個，同一行、同一列的其他 logo 也撐得起格子
+function gridSplit(L) {
+  const logos = L.filter(l => LOGO.test(String(l.t).trim())); if (logos.length < 2) return null;
+  const clus = (vs, tol) => { const c = []; for (const v of [...vs].sort((a, b) => a - b)) { const k = c.find(k => v - k[k.length - 1] < tol); if (k) k.push(v); else c.push([v]); } return c.map(k => k[k.length >> 1]); };
+  const cols = clus(logos.map(l => l.x + l.w / 2), .08), rows = clus(logos.map(l => l.y + l.h / 2), .08);
+  if (cols.length * rows.length < 2 || cols.length * rows.length > 12 || logos.length * 2 < cols.length * rows.length) return null;
+  // 兩個 logo 中間：找被最少行字跨過、而且最寬的那段空隙，取它的中間
+  const cut = (a, b, lo, hi) => { let best = null, run = null; for (let v = a + .005; v < b; v += .002) { const c = L.filter(l => lo(l) < v && v < hi(l)).length; if (!run || c !== run.c || v - run.e > .003) run = { c, s: v, e: v }; else run.e = v; if (!best || c < best.c || (c === best.c && run.e - run.s > best.e - best.s)) best = { ...run }; } return (best.s + best.e) / 2; };
+  const edges = (cs, lo, hi) => [-1, ...cs.slice(1).map((c, i) => cut(cs[i], c, lo, hi)), 2];
+  const X = edges(cols, l => l.x, l => l.x + l.w), Y = edges(rows, l => l.y, l => l.y + l.h), cell = Array.from({ length: cols.length * rows.length }, () => []);
+  for (const l of L) { const cx = l.x + l.w / 2, cy = l.y + l.h / 2, i = X.findIndex((x, k) => cx >= x && cx < X[k + 1]), j = Y.findIndex((y, k) => cy >= y && cy < Y[k + 1]); cell[j * cols.length + i].push(l); }
+  // 每格記下整格的範圍：第二段照整格裁，字讀得少的那張也不會只裁到一角
+  cell.forEach((g, k) => { const i = k % cols.length, j = (k - i) / cols.length; g.box = [Math.max(0, X[i]), Math.max(0, Y[j]), Math.min(1, X[i + 1]), Math.min(1, Y[j + 1])]; });
+  return cell.filter(g => g.length);
+}
 function splitCards(lines, ratio = 1) {
   const L = (lines || []).filter(l => String(l.t || '').trim()), at = l => [l.x * ratio, l.y + l.h / 2];
   const box = g => { const x0 = Math.min(...g.map(l => l.x)), y0 = Math.min(...g.map(l => l.y)); return { x0, y0, x1: Math.max(...g.map(l => l.x + l.w)), y1: Math.max(...g.map(l => l.y + l.h)) }; };
   const far = (l, b) => { const cx = l.x + l.w / 2, cy = l.y + l.h / 2; return Math.hypot(Math.max(b.x0 - cx, 0, cx - b.x1) * ratio, Math.max(b.y0 - cy, 0, cy - b.y1)); };
+  const gr = gridSplit(L); if (gr?.length > 1) return gr;
   const sets = {}; L.forEach(l => { const k = LOGO.test(String(l.t).trim()) ? '@logo' : labelOf(l.t)?.[0]; if (k) (sets[k] ||= []).push(l); });
   // 幾張卡：取出現最多次的那種東西的次數，但要有另一種東西也出現差不多次（最多少一次）才算數。
   // 字被反光蓋掉時某些標題會少認到一個，所以不能要求每種都一樣多
@@ -165,6 +184,12 @@ const tessWorker = () => tess ??= new Promise((ok, no) => { const s = document.c
   .then(() => Tesseract.createWorker('eng', 1, { logger: m => { if (m.status === 'recognizing text' && tessMsg) toast(`${tessMsg} ${Math.round(m.progress * 100)}%`); } }))
   .catch(e => { tess = null; throw e; });
 const fit = (src, sx, sy, sw, sh, max, up = 1) => { const k = Math.min(up, max / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height); return c; };
+// 淺色卡配白字（像淺藍底）Tesseract 常整張讀不出來：把夠亮、沒什麼顏色的點（白字）塗黑，其他塗白
+const inkify = c => {
+  const x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.min(d[i], d[i + 1], d[i + 2]) > 170 ? 0 : 255;
+  x.putImageData(im, 0, 0); return c;
+};
 const readLines = async (w, c, map) => { // 跟 App 回傳的格式一樣：{ t, x, y, w, h }，以左上角為原點、0–1 的比例
   const { data } = await w.recognize(c, {}, { blocks: true }), out = [];
   const put = ws => { // 一段字：太糊（信心低）或沒有字母數字的就丟掉
@@ -188,8 +213,11 @@ async function webOcr({ id, crops }) {
     const all = [];
     for (const [i, [x, y, cw, ch]] of crops.entries()) { // 每張卡各自裁下來放大（最多 3 倍）再讀一次，座標換回整張照片
       if (id !== scanId) return; tessMsg = `仔細辨識第 ${i + 1}/${crops.length} 張…`;
-      const c = fit(full, x * full.width, y * full.height, cw * full.width, ch * full.height, 2200, 3);
-      all.push(...await readLines(w, c, l => ({ ...l, x: x + l.x * cw, y: y + l.y * ch, w: l.w * cw, h: l.h * ch, c: i })));
+      const c = up => fit(full, x * full.width, y * full.height, cw * full.width, ch * full.height, 2200, up), map = l => ({ ...l, x: x + l.x * cw, y: y + l.y * ch, w: l.w * cw, h: l.h * ch, c: i });
+      let got = await readLines(w, c(3), map);
+      // 讀不太到字：有的卡放大反而讀不到，先用原尺寸再讀一次，還是不行就只留白字再試，取讀到最多的
+      for (const f of [() => c(1), () => inkify(c(3))]) { if (got.length >= 10 || id !== scanId) break; const alt = await readLines(w, f(), map); if (alt.length > got.length) got = alt; }
+      all.push(...got);
     }
     kakaOcr(id, all);
   } catch { tessMsg = ''; if (id !== scanId) return; if (crops) kakaOcr(id, []); else toast('辨識工具載入失敗，請確認網路後再試一次'); }
@@ -227,16 +255,18 @@ globalThis.kakaOcr = (id, lines) => {
   if (stage) { // 第二段回來了：每行已經標好是第幾張（c）。某張放大後反而讀不到東西就用第一段的結果
     const { groups, timer } = stage; stage = null; clearTimeout(timer);
     // 一個框裡如果還夾著兩張卡就再分一次；框有重疊時同一張可能讀到兩次，同名的只留欄位多的
-    const fine = groups.flatMap((g, i) => { const z = (Array.isArray(lines) ? lines : []).filter(l => l.c === i), u = z.length >= g.length * .6 ? z : g, s = splitCards(u, ratio); return s.length > 1 ? s : [u]; });
-    const best = new Map(); for (const o of good(fine)) { const k = o.name.toLowerCase(), b = best.get(k); if (!b || Object.keys(o).length > Object.keys(b).length) best.set(k, o); }
+    // 照格子裁的一格就是一張，不再切
+    const fine = groups.flatMap((g, i) => { const z = (Array.isArray(lines) ? lines : []).filter(l => l.c === i), u = z.length >= g.length * .6 ? z : g, s = g.box ? [u] : splitCards(u, ratio); return s.length > 1 ? s : [u]; });
+    // 照格子裁的不會重疊，不同張剛好認成同名也要留著
+    const best = new Map(); for (const [j, o] of good(fine).entries()) { if (groups[0].box) { best.set(j, o); continue; } const k = o.name.toLowerCase(), b = best.get(k); if (!b || Object.keys(o).length > Object.keys(b).length) best.set(k, o); }
     return addMany([...best.values()]);
   }
   if (!Array.isArray(lines) || !lines.length) return toast('看不出文字，靠近一點、亮一點再拍一次');
   const groups = splitCards(lines, ratio);
   if (groups.length > 1 && good(groups).length > 1) {
     // 好幾張同框時字很小：請 App 把每張卡各自裁下來放大再辨識一次，準很多。舊版 App 不會回應，等不到就用第一段的結果
-    const pad = .012, crops = groups.map(g => { const x0 = Math.max(0, Math.min(...g.map(l => l.x)) - pad), y0 = Math.max(0, Math.min(...g.map(l => l.y)) - pad * ratio); return [x0, y0, Math.min(1, Math.max(...g.map(l => l.x + l.w)) + pad) - x0, Math.min(1, Math.max(...g.map(l => l.y + l.h)) + pad * ratio) - y0]; });
-    const gaps = gridGaps(lines, groups, pad); crops.push(...gaps); // 格子裡缺的那幾格也裁下來試試，第一段沒有它的字，所以後備是空的
+    const pad = .012, crops = groups.map(g => { if (g.box) { const [a, b, c, d] = g.box; return [a, b, c - a, d - b]; } const x0 = Math.max(0, Math.min(...g.map(l => l.x)) - pad), y0 = Math.max(0, Math.min(...g.map(l => l.y)) - pad * ratio); return [x0, y0, Math.min(1, Math.max(...g.map(l => l.x + l.w)) + pad) - x0, Math.min(1, Math.max(...g.map(l => l.y + l.h)) + pad * ratio) - y0]; });
+    const gaps = groups[0].box ? [] : gridGaps(lines, groups, pad); crops.push(...gaps); // 格子裡缺的那幾格也裁下來試試，第一段沒有它的字，所以後備是空的
     const my = ++scanId; stage = { groups: [...groups, ...gaps.map(() => [])], timer: setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, native() ? 20000 : 240000) };
     toast(`找到 ${crops.length} 張豆卡，仔細辨識中…`);
     try { ocrPost({ id: my, crops }); } catch { clearTimeout(stage.timer); stage = null; addMany(good(groups)); }

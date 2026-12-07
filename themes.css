@@ -67,3 +67,24 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);scroll-padding
 @keyframes vdown2{to{opacity:0;transform:translateY(36px)}}
 .enter>*:not(.hero):not(.bar),.enter #list>*,.enter .shelf>*,.enter .shops>*{animation-duration:.3s;animation-delay:calc(var(--i,0)*14ms)}
 #sheet .panel{transition-duration:.3s}
+
+/* 按鍵改版（石墨、雪線、松林、夜航）：統一圓角，次要按鍵用淡底色取代細框線，主要按鍵加一點立體感，按下會微縮。
+   清單列、沖煮台按鍵、導覽列文字不動。主題範圍用 :where 包起來，不額外加權重，原本更細的規則照樣有效 */
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])){--br:14px;--bline:color-mix(in srgb,var(--ink) 13%,transparent);--bfill:color-mix(in srgb,var(--ink) 7%,transparent);--bfill2:color-mix(in srgb,var(--ink) 12%,transparent);--bshadow:0 1px 0 rgb(255 255 255/.06) inset,0 1px 2px rgb(0 0 0/.18)}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) button{border-radius:var(--br);border-color:var(--bline);transition:transform .2s cubic-bezier(.3,.7,.4,1),background-color .2s,border-color .2s,box-shadow .2s,opacity .2s,color .2s}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) :is(:is(.row,.wrap,.between)>button:not(.pri,.link,.bad,.on,.plain),.row>span>button:not(.pri,.link),button.sq,button.homeface.txt,button.gbtn,.card>button.full,button.got1){background:var(--bfill);border-color:transparent;border-radius:var(--br);box-shadow:var(--bshadow)}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) :is(.pd:not(.big),button.pd:not(.big):not(:disabled)){background:var(--bfill)!important;border-color:transparent!important;border-radius:12px!important;box-shadow:var(--bshadow)}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) :is(button.pri,nav .add){border-radius:var(--br);border-color:transparent;background:var(--ink) linear-gradient(180deg,rgb(255 255 255/.16),rgb(255 255 255/0) 60%);color:var(--on);letter-spacing:.02em;box-shadow:0 1px 0 rgb(255 255 255/.35) inset,0 -1px 0 rgb(0 0 0/.14) inset,0 6px 16px -8px rgb(0 0 0/.6)}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) button.big1{border-radius:18px;min-height:60px}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) nav .add{border-radius:16px!important}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) :is(button.pri,nav .add,.row>button:not(.link,.plain),.row>span>button,.between>button:not(.link),.wrap>button,button.sq,button.homeface.txt,button.gbtn,.card>button.full,button.got1,.pd:not(.big),.chips button,.seg button):active{transform:scale(.96);opacity:1}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) :is(button.pri,nav .add):active{box-shadow:0 1px 0 rgb(255 255 255/.2) inset,0 2px 6px -4px rgb(0 0 0/.6)}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .chips button{border-radius:999px;background:var(--bfill);border-color:transparent}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .chips button.on{background:var(--ink);color:var(--on);box-shadow:0 1px 0 rgb(255 255 255/.3) inset}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .seg{border:0;border-radius:var(--br);background:var(--bfill);padding:4px}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .seg button{border-radius:11px}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .seg .on{box-shadow:0 1px 0 rgb(255 255 255/.3) inset,0 2px 8px -3px rgb(0 0 0/.5)}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .r5 button{border-radius:0}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .r5 button:first-child{border-radius:12px 0 0 12px}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .r5 button:last-child{border-radius:0 12px 12px 0}
+:where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) #toast{border-radius:14px;box-shadow:0 10px 30px -10px rgb(0 0 0/.6)}

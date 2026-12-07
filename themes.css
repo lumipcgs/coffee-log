@@ -92,3 +92,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);scroll-padding
 /* 提示裡的「復原」：有這顆按鈕時提示可以點 */
 #toast.undo{pointer-events:auto;white-space:nowrap;display:flex;align-items:center;gap:14px;padding-right:8px}
 #toast.undo button{min-height:36px;padding:0 14px;border:0;border-radius:10px;background:color-mix(in srgb,var(--on,var(--bg)) 16%,transparent);color:inherit;font-weight:600;font-size:15px}
+/* 右滑刪除 */
+.act.del{justify-content:flex-start;padding:0 0 0 28px}
+.swiping:not(.swr) .act.del,.swr .act:not(.del){visibility:hidden}
+.armed .act.del{background:#d0453b;color:#fff}

@@ -18,7 +18,7 @@ function listHtml() {
   if (!all.length) return `<p class="mute empty">${q ? '找不到符合的紀錄。' : '還沒有紀錄。點右下角的＋開始。自己沖的話，先到「豆子」建檔會更方便。'}</p>`;
   const dn = b => { const k = b.at.slice(0, 10), a = age(k); return a === 0 ? '今天' : a === 1 ? '昨天' : `${+k.slice(5, 7)}/${+k.slice(8)}`; };
   return all.slice(0, shown).map(b => {
-    const id = esc(b.id), act = '<span class="act" aria-hidden="true">再喝一次</span>';
+    const id = esc(b.id), act = '<span class="act" aria-hidden="true">再喝一次</span><span class="act del" aria-hidden="true">刪除</span>';
     if (mode === 'label') return `<div class="lbw" data-sw="${id}">${act}<button class="lb" data-go="brew" data-id="${id}" style="${skinS(b)}"><span class="t"><b>${esc(title(b))}</b><em class="num">${dn(b)}</em></span><span class="s"><span>${esc(subOf(b))}</span>${b.rating ? `<span class="num">${b.rating}/5</span>` : ''}</span></button></div>`;
     const k = b.at.slice(0, 10), h = k !== d ? `<div class="dy num">${dn(b)}</div>` : ''; d = k;
     return `${h}<div class="it" data-sw="${id}">${act}<div class="fr"><button class="rw" data-a="unfold" data-v="${id}" aria-expanded="false"><b>${esc(title(b))}</b><span class="num">${b.rating ? b.rating + '/5' : ''}</span><small>${esc(subOf(b))}</small></button><div class="more2"><div inert><div class="k4 num">${keyNums(b)}</div><div class="row"><button data-a="sheetAgain" data-v="${id}">再喝一次</button><button data-go="brew" data-id="${id}">看全部</button></div></div></div></div></div>`;
@@ -67,11 +67,11 @@ go = function (p, id) {
   const end = () => { if (y0 == null) return; y0 = null; const l = lp(); if (!l || !dy) return; l.style.transition = ''; if (dy > 110) { if (mode === 'label' && !still.matches) putBack(dy); else go('log'); } else l.style.transform = ''; };
   document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
 }
-{ // 左滑
+{ // 左滑再喝一次、右滑刪除
   let s = null, skip = false;
   document.addEventListener('pointerdown', e => { const w = e.target.closest('[data-sw]'); s = w && e.isPrimary ? { w, el: w.lastElementChild, x: e.clientX, y: e.clientY, d: 0, on: false } : null; skip = false; });
-  document.addEventListener('pointermove', e => { if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.on) { if (Math.abs(dy) > 10) { s = null; return; } if (dx > -10) return; s.on = true; s.w.classList.add('swiping'); s.el.style.transition = 'none'; } s.d = Math.min(0, dx < -150 ? -150 + (dx + 150) / 4 : dx); s.el.style.transform = `translateX(${s.d}px)`; s.w.classList.toggle('armed', s.d < -100); });
-  const end = ok => { if (!s) return; const { w, el, on, d } = s; s = null; if (!on) return; skip = true; setTimeout(() => skip = false, 60); el.style.transition = ''; el.style.transform = ''; w.classList.remove('armed'); setTimeout(() => w.classList.remove('swiping'), 420); if (ok && d < -100) A.sheetAgain(w.dataset.sw); };
+  document.addEventListener('pointermove', e => { if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.on) { if (Math.abs(dy) > 10) { s = null; return; } if (Math.abs(dx) < 10) return; s.on = true; s.r = dx > 0; s.w.classList.add('swiping'); s.w.classList.toggle('swr', s.r); s.el.style.transition = 'none'; } const m = s.r ? dx : -dx, k = Math.max(0, m > 150 ? 150 + (m - 150) / 4 : m); s.d = s.r ? k : -k; s.el.style.transform = `translateX(${s.d}px)`; s.w.classList.toggle('armed', k > 100); });
+  const end = ok => { if (!s) return; const { w, el, on, d } = s; s = null; if (!on) return; skip = true; setTimeout(() => skip = false, 60); el.style.transition = ''; el.style.transform = ''; w.classList.remove('armed'); setTimeout(() => w.classList.remove('swiping', 'swr'), 420); if (ok && d < -100) A.sheetAgain(w.dataset.sw); if (ok && d > 100) dropBrew(w.dataset.sw); };
   document.addEventListener('pointerup', () => end(true)); document.addEventListener('pointercancel', () => end(false));
   document.addEventListener('click', e => { if (skip) { skip = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }

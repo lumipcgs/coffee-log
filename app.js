@@ -28,6 +28,12 @@ function toast(m, undo) {
   t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show', 'undo'), undo ? 6000 : 2400);
 }
 // 把剛加進來的豆子拿掉（給「復原」用）
+const dropBrew = id => { // 刪一杯，6 秒內可復原
+  const prev = db.brews, b = prev.find(x => x.id === id); if (!b) return false; db.brews = prev.filter(x => x !== b);
+  if (!save()) { db.brews = prev; return false; } render(false);
+  toast('已刪除這筆紀錄', () => { if (db.brews.some(x => x.id === id)) return; const i = prev.indexOf(b), l = [...db.brews]; l.splice(Math.min(i, l.length), 0, b); const now = db.brews; db.brews = l; if (!save()) { db.brews = now; return; } render(false); toast('已復原'); });
+  return true;
+};
 const unAdd = (ids, after) => () => { const prev = db.beans; db.beans = prev.filter(n => !ids.includes(n.id)); if (!save()) { db.beans = prev; return; } after?.(); toast('已復原'); };
 const bean = id => db.beans.find(b => b.id === id);
 const beanName = b => bean(b.beanId)?.name || b.beanName || '';
@@ -354,7 +360,7 @@ const A = {
   },
   editBrew() { start('brew', { ...blank('home'), ...db.brews.find(x => x.id === view.id) }, true); },
   again(v) { const o = { ...structuredClone(db.brews.find(x => x.id === (v || view.id))), id: uid(), at: now(), rating: 0, notes: '', flavors: [], sense: {}, steps: [] }; for (const k of ['tbt', 'first', 'draw', 'tds', 'yield', 'caffeine']) if (!(k === 'yield' && isEsp(o))) delete o[k]; if (o.type === 'home') delete o.price; start('brew', o); },
-  delBrew() { if (!confirm('確定刪除這筆紀錄？無法復原。')) return; db.brews = db.brews.filter(x => x.id !== view.id); save(); go('log'); },
+  delBrew() { if (dropBrew(view.id)) go('log'); },
   newBean() { if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄'); start('bean', { id: uid() }); },
   openBean(v) { const n = bean(v); openSheet(beanCard(n, `<button class="pri" style="width:100%" data-a="brewBean" data-v="${esc(n.id)}">用這包沖一杯</button><button style="width:100%;margin-top:10px" data-a="editBean" data-v="${esc(n.id)}">編輯</button>${/^https:\/\//.test(n.src || '') ? `<a class="out" href="${esc(n.src)}" target="_blank" rel="noopener noreferrer">到官網查看</a>` : ''}`)); },
   brewBean(v) { if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄'); A.newBrew(); draft.o.beanId = v; saveDraft(); if (document.querySelector('[data-k=beanId]')) render(false); },

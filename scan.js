@@ -64,30 +64,71 @@ function parseCard(lines) {
   for (const k in o) if (o[k] === '' || o[k] == null) delete o[k];
   return o;
 }
-// 照片先縮到長邊 2200px 再交給 App，傳得快、辨識也夠清楚
+// 一張照片裡有好幾張豆卡時，把文字依卡片分組：看重複出現的欄位標題（例如 VARIETAL 出現 3 次就是 3 張），
+// 其他文字歸到最近的那一張。標題沒重複時才用 App 找到的卡片外框（每行的 c），外框實測不如標題準。
+function splitCards(lines, ratio = 1) {
+  const L = (lines || []).filter(l => String(l.t || '').trim()), box = g => { const x0 = Math.min(...g.map(l => l.x)), y0 = Math.min(...g.map(l => l.y)); return { x0, y0, x1: Math.max(...g.map(l => l.x + l.w)), y1: Math.max(...g.map(l => l.y + l.h)) }; };
+  const far = (l, b) => { const cx = l.x + l.w / 2, cy = l.y + l.h / 2; return Math.hypot(Math.max(b.x0 - cx, 0, cx - b.x1) * ratio, Math.max(b.y0 - cy, 0, cy - b.y1)); };
+  const near = (gs, l) => gs.map(g => [far(l, box(g)), g]).sort((a, b) => a[0] - b[0])[0];
+  let gs;
+  {
+    const labs = L.map(l => ({ l, k: LABELS.find(([, re]) => re.test(String(l.t).trim()))?.[0] })).filter(x => x.k), cnt = {}, freq = {};
+    labs.forEach(x => { cnt[x.k] = (cnt[x.k] || 0) + 1; }); Object.values(cnt).forEach(c => { freq[c] = (freq[c] || 0) + 1; });
+    const n = +Object.keys(freq).sort((a, b) => freq[b] - freq[a] || b - a)[0] || 0;
+    if (n < 2) { // 標題沒有重複（例如不同烘豆商的卡），才用 App 找到的外框
+      const byC = new Map(); L.forEach(l => { if (l.c >= 0) byC.set(l.c, [...(byC.get(l.c) || []), l]); });
+      gs = [...byC.values()].filter(g => g.length >= 5); if (gs.length < 2) return [L];
+    } else {
+    const key = Object.keys(cnt).find(k => cnt[k] === n);
+    gs = labs.filter(x => x.k === key).map(x => [x.l]);
+    labs.filter(x => x.k !== key).forEach(x => near(gs, x.l)[1].push(x.l));
+    const own = new Map(); gs.forEach(g => g.forEach(l => own.set(l, g)));
+    for (const v of L) { // 標題右邊同一列的值，跟著左邊最近的標題走
+      if (own.has(v)) continue;
+      const left = labs.map(x => x.l).filter(l => l.x + l.w <= v.x + v.w * .2 && Math.abs((l.y + l.h / 2) - (v.y + v.h / 2)) < Math.max(l.h, v.h) * .6).sort((a, b) => b.x - a.x)[0];
+      if (left) { own.get(left).push(v); own.set(v, own.get(left)); }
+    }
+  }
+  }
+  const has = new Set(gs.flat()); let rest = L.filter(l => !has.has(l));
+  while (rest.length) { const [, l, g] = rest.map(l => { const [d, g] = near(gs, l); return [d, l, g]; }).sort((a, b) => a[0] - b[0])[0]; g.push(l); rest = rest.filter(x => x !== l); } // 從最近的開始歸，卡片範圍會慢慢長大
+  return gs.sort((a, b) => { const A = box(a), B = box(b); return Math.abs(A.y0 - B.y0) > (A.y1 - A.y0) * .5 ? A.y0 - B.y0 : A.x0 - B.x0; });
+}
+// 照片先縮到長邊 3600px 再交給 App：一張照片拍好幾張豆卡時字很小，縮太多會認不出來
 async function shrink(file) {
   const u = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
-    const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    const k = Math.min(1, 3600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); ratio = img.naturalWidth / img.naturalHeight;
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', .85).split(',')[1];
   } finally { URL.revokeObjectURL(u); }
 }
-let scanId = 0;
+let scanId = 0, picker, ratio = 1;
 A.scanBean = () => {
   if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄');
-  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+  picker?.remove(); // 不在頁面上的 input 在 App 裡收不到選好照片的通知，所以要真的放進頁面
+  const f = picker = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0';
+  f.oncancel = () => f.remove();
   f.onchange = async () => {
-    const file = f.files?.[0]; if (!file) return;
+    const file = f.files?.[0]; f.remove(); if (!file) return;
     toast('辨識中…');
     try { webkit.messageHandlers.ocr.postMessage({ id: ++scanId, data: await shrink(file) }); } catch { toast('照片讀不到，請再試一次'); }
   };
-  f.click();
+  document.body.append(f); f.click();
 };
 globalThis.kakaOcr = (id, lines) => {
   if (id !== scanId) return;
   if (!Array.isArray(lines) || !lines.length) return toast('看不出文字，靠近一點、亮一點再拍一次');
+  const many = splitCards(lines, ratio).map(parseCard).filter(o => o.name && Object.keys(o).length > 3);
+  if (many.length > 1) { // 好幾張：列出來確認後一次加入，之後可以點進去各自修改
+    const old = new Set(db.beans.map(b => b.name + '|' + (b.roastDate || ''))), add = many.filter(o => !old.has(o.name + '|' + (o.roastDate || ''))), dup = many.length - add.length;
+    if (!add.length) return toast('這幾張豆卡都已經加過了');
+    if (!confirm(`讀到 ${many.length} 張豆卡${dup ? `（${dup} 張已經加過，會略過）` : ''}：\n${add.map((o, i) => `${i + 1}. ${o.name}`).join('\n')}\n\n要全部加入豆子嗎？加入後可以點進去修改。`)) return;
+    const prev = db.beans; db.beans = [...add.map(o => ({ id: uid(), ...o })), ...prev];
+    if (!save()) { db.beans = prev; return; }
+    go('beans'); return toast(`已加入 ${add.length} 包豆子`);
+  }
   const o = parseCard(lines); start('bean', { id: uid(), ...o }); draft.was = ''; saveDraft(); // 掃出來的內容算「改過」，取消時會先問
   toast(o.name ? '已填好，請檢查後儲存' : '只讀到部分文字，請補上名稱');
 };

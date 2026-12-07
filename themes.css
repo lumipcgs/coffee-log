@@ -88,3 +88,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);scroll-padding
 :where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .r5 button:first-child{border-radius:12px 0 0 12px}
 :where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) .r5 button:last-child{border-radius:0 12px 12px 0}
 :where(html:is([data-theme=graphite],[data-theme=snow],[data-theme=pine],[data-theme=night])) #toast{border-radius:14px;box-shadow:0 10px 30px -10px rgb(0 0 0/.6)}
+
+/* 提示裡的「復原」：有這顆按鈕時提示可以點 */
+#toast.undo{pointer-events:auto;white-space:nowrap;display:flex;align-items:center;gap:14px;padding-right:8px}
+#toast.undo button{min-height:36px;padding:0 14px;border:0;border-radius:10px;background:color-mix(in srgb,var(--on,var(--bg)) 16%,transparent);color:inherit;font-weight:600;font-size:15px}

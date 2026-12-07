@@ -21,7 +21,14 @@ let view = { p: 'log' }, query = '', tick = null, lock = null;
 function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('儲存失敗，手機空間可能不足，請先匯出備份'); return false; } }
 const save = () => { const ok = put(KEY, db); if (ok) globalThis.onSave?.(); return ok; };
 const saveDraft = () => draft ? put(DKEY, draft) : localStorage.removeItem(DKEY);
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+// undo：選錯時可以按「復原」退回剛剛的動作，提示會多留幾秒
+function toast(m, undo) {
+  const t = $('#toast'); t.textContent = m; t.classList.toggle('undo', !!undo);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '復原'; b.onclick = () => { t.classList.remove('show', 'undo'); clearTimeout(toast.t); undo(); }; t.append(b); }
+  t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show', 'undo'), undo ? 6000 : 2400);
+}
+// 把剛加進來的豆子拿掉（給「復原」用）
+const unAdd = (ids, after) => () => { const prev = db.beans; db.beans = prev.filter(n => !ids.includes(n.id)); if (!save()) { db.beans = prev; return; } after?.(); toast('已復原'); };
 const bean = id => db.beans.find(b => b.id === id);
 const beanName = b => bean(b.beanId)?.name || b.beanName || '';
 const title = b => b.type === 'shop' ? (b.drink || '咖啡') : (beanName(b) || b.method || '咖啡');
@@ -358,8 +365,9 @@ const A = {
     if (openSheet.card === x) $('#sheet .body').innerHTML = beanCard(x, cardFoot(x));
   },
   addCard() {
-    const x = openSheet.card; if (!x) return; const { live, full, ...n } = x, prev = db.beans; db.beans = [{ ...n, id: uid() }, ...prev];
-    if (!save()) { db.beans = prev; return; } closeSheet(); const l = $('#cards'); if (l) l.innerHTML = cardsHtml(); toast('已加進我的豆子');
+    const x = openSheet.card; if (!x) return; const { live, full, ...n } = x, prev = db.beans, id = uid(); db.beans = [{ ...n, id }, ...prev];
+    const paint = () => { const l = $('#cards'); if (l) l.innerHTML = cardsHtml(); };
+    if (!save()) { db.beans = prev; return; } closeSheet(); paint(); toast('已加進我的豆子', unAdd([id], paint));
   },
   moreShop() { const c = catalog[view.id]; if (c) c.more = true; const t = loadShop(view.id); $('#cards').innerHTML = cardsHtml(); return t; },
   shopAll(v) { shopAll = !!v; render(false); enter($('#cards')); wantAll(); },

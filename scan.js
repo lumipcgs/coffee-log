@@ -158,10 +158,10 @@ const addMany = many => { // 好幾張：列出來確認後一次加入，之後
   const recent = b => typeof gotOf !== 'function' || !gotOf(b) || Date.now() - new Date(gotOf(b)) < 30 * 864e5, old = new Set(db.beans.filter(recent).map(b => b.name + '|' + (b.roastDate || ''))), add = many.filter(o => !old.has(o.name + '|' + (o.roastDate || ''))), dup = many.length - add.length;
   if (!add.length) return toast('這幾張豆卡都已經加過了');
   if (!confirm(`讀到 ${many.length} 張豆卡${dup ? `（${dup} 張已經加過，會略過）` : ''}：\n${add.map((o, i) => `${i + 1}. ${o.name}`).join('\n')}\n\n要全部加入豆子嗎？加入後可以點進去修改。`)) return;
-  const prev = db.beans; db.beans = [...add.map(o => ({ id: uid(), ...o, ...subExtra(o) })), ...prev];
+  const prev = db.beans, made = add.map(o => ({ id: uid(), ...o, ...subExtra(o) })); db.beans = [...made, ...prev];
   if (!save()) { db.beans = prev; return; }
   if (scanSub && view.p === 'subs') render(false); else go('beans');
-  toast(`已加入 ${add.length} 包豆子`);
+  toast(`已加入 ${add.length} 包豆子`, unAdd(made.map(n => n.id), () => render(false)));
 };
 const good = gs => gs.map(parseCard).filter(o => o.name && Object.keys(o).length > 3);
 globalThis.kakaOcr = (id, lines) => {

@@ -57,7 +57,7 @@ Object.assign(A, {
   subG(v) { const [sid, g] = v.split(':'), e = $('#gw-' + sid); if (e) e.value = g; e?.closest('.gb1')?.querySelectorAll('.chips button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },
   async subPick(v) {
     const [sid, k] = v.split(':'), s = subBy(sid), p = pk[sid], x = p && catalog[p.h]?.items[+k]; if (!s || !x) return; const { live, full, ...c } = x, w = $('#gw-' + sid)?.value.trim(), pr = $('#gp-' + sid)?.value.trim(), n = { ...c, id: uid(), sub: s.id, got: day(new Date()), price: pr ?? (perBag(s) === '' ? '' : String(perBag(s))), weight: w ?? (s.weight || c.weight || '') }, prev = db.beans;
-    db.beans = [n, ...prev]; if (!save()) { db.beans = prev; return; } p.q = ''; p.sel = null; render(false); toast(`已收到 ${n.name}`);
+    db.beans = [n, ...prev]; if (!save()) { db.beans = prev; return; } p.q = ''; p.sel = null; render(false); toast(`已收到 ${n.name}`, unAdd([n.id], () => render(false)));
     if (!full) try { readDetail(await getWeb(x.src), x); const b = db.beans.find(y => y.id === n.id); if (b) { for (const f of ['variety', 'altitude', 'region', 'harvest', 'producer', 'farm', 'process', 'flavor']) if (!b[f] && x[f]) b[f] = x[f]; save(); } } catch { }
   },
   subType(v) { const s = subBy(v); if (!s) return; closeSheet(); start('bean', { id: uid(), roaster: hostOf(s) ? shopInfo(hostOf(s))[1] : s.name, sub: s.id, got: day(new Date()), price: perBag(s) === '' ? '' : String(perBag(s)), weight: s.weight || '' }); }
@@ -72,7 +72,7 @@ const pickRows = sid => {
 };
 // 點了一支：選這次收到幾克（不一定是一包），價錢先帶每包平均，可以改
 const gramBox = (sid, x, i) => { const s = subBy(sid), g = s.weight || x.weight || '', gs = [...new Set([s.weight, x.weight, '100', '200', '250', '500', '1000'].map(num).filter(v => v > 0))].sort((a, b) => a - b);
-  return `<div class="gb1"><div class="chips">${gs.map(v => `<button data-a="subG" data-v="${sid}:${v}" class="${num(g) === v ? 'on' : ''}">${v} g</button>`).join('')}</div><div class="row" style="margin-top:10px"><label class="f" style="flex:1"><span>克數</span><input id="gw-${sid}" inputmode="decimal" value="${esc(g)}" placeholder="—"></label><label class="f" style="flex:1"><span>價錢</span><input id="gp-${sid}" inputmode="decimal" value="${esc(perBag(s))}" placeholder="—"></label></div><button class="pri" style="width:100%;margin-top:10px" data-a="subPick" data-v="${sid}:${i}">記成收到</button></div>`; };
+  return `<div class="gb1"><div class="chips">${gs.map(v => `<button data-a="subG" data-v="${sid}:${v}" class="${num(g) === v ? 'on' : ''}">${v} g</button>`).join('')}</div><div class="row" style="margin-top:10px"><label class="f" style="flex:1"><span>克數</span><input id="gw-${sid}" inputmode="decimal" value="${esc(g)}" placeholder="—"></label><label class="f" style="flex:1"><span>價錢</span><input id="gp-${sid}" inputmode="decimal" value="${esc(perBag(s))}" placeholder="—"></label></div><button class="pri" style="width:100%;margin-top:10px" data-a="subPick" data-v="${sid}:${i}">記成收到</button><button class="link" style="width:100%" data-a="subSel" data-v="${sid}:${i}">選錯了，收起來</button></div>`; };
 const pickPaint = sid => { const e = document.getElementById('pk-' + sid); if (e && pk[sid]) e.innerHTML = pickRows(sid); };
 function pickBox(s) {
   const h = hostOf(s), p = pk[s.id] = pk[s.id]?.h === h ? pk[s.id] : { h, q: '' };

@@ -1,7 +1,8 @@
 'use strict';
-/* 拍豆卡：照片交給 App 用手機內建的文字辨識（照片不會上傳），辨識出的文字在這裡整理成豆子欄位，
-   填進「新增豆子」讓使用者確認後再存。只有 App 裡有這顆按鈕，瀏覽器沒有內建的文字辨識。 */
-const canScan = () => !!(globalThis.KAKA_APP && globalThis.webkit?.messageHandlers?.ocr);
+/* 拍豆卡：照片在手機上辨識文字（照片不會上傳），辨識出的文字在這裡整理成豆子欄位，填進「新增豆子」讓使用者確認後再存。
+   App 裡交給 iPhone 內建的文字辨識；瀏覽器沒有內建的，第一次用時從 jsDelivr 載入 Tesseract（之後瀏覽器會留著）。 */
+const native = () => !!(globalThis.KAKA_APP && globalThis.webkit?.messageHandlers?.ocr);
+const canScan = () => native() || !!(globalThis.WebAssembly && globalThis.Worker);
 const LABELS = [
   ['variety', /^(variet(?:y|al|ies|als)|cultivars?|品種)(?![a-z])/i],
   ['process', /^(process(?:ing|ed)?|處理法?)(?![a-z])/i],
@@ -27,7 +28,7 @@ function cardDate(t) {
 }
 // 豆卡上跟豆子無關的字（SEY 的價格透明表和固定說明），先丟掉才不會被當成欄位
 const JUNK = /farm gate|\bF[O0D]B\b|\bDD?P\b|\/\s*KG\b|COP\/CARGA|pric[il]ng|transparen|sey[. ]coffee|cost of ge|place o[f ]|sustainab|inclusion of|specialty coffee/i;
-const LOGO = /^S?SEY$/i;
+const LOGO = /^[^\w]?S?SEY[^\w]{0,2}$/i; // 網頁版的辨識常多讀一個引號或點
 const lev = (a, b) => { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let k = 1; k <= b.length; k++) q[k] = Math.min(p[k] + 1, q[k - 1] + 1, p[k - 1] + (a[i - 1] !== b[k - 1])); p = q; } return p[b.length]; };
 const FUZZY = [['variety', 'VARIETAL'], ['variety', 'VARIETY'], ['process', 'PROCESSING'], ['region', 'REGION'], ['altitude', 'ALTITUDE'], ['harvest', 'HARVEST'], ['producer', 'PRODUCER']];
 // 這一行是不是欄位標題；字太小時會認錯一兩個字母（VABIETAL），全大寫的單字差兩個字母以內也算
@@ -54,10 +55,10 @@ function parseCard(lines) {
     }
     if (v && !o[k]) o[k] = v;
   }
-  if (/\bSEY\b/.test(all) && !o.roaster) o.roaster = 'SEY';
+  if (/\bSEY\b/.test((lines || []).map(l => l.t).join('\n')) && !o.roaster) o.roaster = 'SEY'; // 「SEY.COFFEE」那行雖然被當雜訊濾掉，也算數
   // 名稱：SEY 的名字在左上角第一行；其他豆卡取字明顯最大的一行，沒有就取最上面那行
   const cand = L.filter(l => !l.used && /[A-Za-z一-鿿]{2}/.test(l.t) && l.t.length <= 48 && !/coffee roasters?$/i.test(l.t) && !Object.keys(CN).some(c => c.toLowerCase() === l.t.toLowerCase()));
-  const hs = cand.map(l => l.h).sort((a, b) => a - b), tall = [...cand].sort((a, b) => b.h - a.h)[0];
+  const hs = cand.map(l => l.h).sort((a, b) => a - b), tall = cand.filter(l => /[一-鿿]{2}/.test(l.t) || (l.t.match(/[A-Za-z]/g) || []).length >= 4).sort((a, b) => b.h - a.h)[0]; // 圖案誤讀成的短字（像「& oor」）不算
   const head = o.roaster !== 'SEY' && tall && tall.h > hs[hs.length >> 1] * 1.4 ? tall : cand[0];
   let lot = '', v0 = '';
   if (head) { // 名字下面靠左對齊的幾行：莊園或批次、「品種 - 處理法」、國家
@@ -91,6 +92,7 @@ function parseCard(lines) {
   if (o.flavor) o.flavor = o.flavor.replace(/^,?\s*we find\s+/i, '').replace(/\.\s*$/, '');
   if (o.flavor) o.flavor = o.flavor.split(/\s*[,.;、，·•|/]\s*|\s+and\s+/i).map(x => x.replace(/^and\s+/i, '').trim()).filter(Boolean).slice(0, 8).join('、');
   if (/\bdecaf|低因/i.test(all)) o.decaf = true;
+  if (head) head.t = head.t.replace(/^[^\p{L}\p{N}]+/u, ''); // 名字前面誤讀出來的符號
   o.name = o.producer || head?.t || '';
   if (!o.producer && o.roaster === 'SEY' && head) o.producer = head.t; // SEY 的豆卡，名字就是生產者
   for (const k of ['name', 'producer', 'farm', 'region', 'variety']) if (o[k]) o[k] = nice(o[k]);
@@ -127,17 +129,55 @@ function splitCards(lines, ratio = 1) {
   while (rest.length) { const [, l, g] = rest.map(l => { const [d, g] = gs.map(g => [far(l, box(g)), g]).sort((a, b) => a[0] - b[0])[0]; return [d, l, g]; }).sort((a, b) => a[0] - b[0])[0]; g.push(l); rest = rest.filter(x => x !== l); } // 從最近的開始歸，卡片範圍會慢慢長大
   return gs.sort((a, b) => { const A = box(a), B = box(b); return Math.abs(A.y0 - B.y0) > (A.y1 - A.y0) * .5 ? A.y0 - B.y0 : A.x0 - B.x0; });
 }
-// 照片先縮到長邊 3600px 再交給 App：一張照片拍好幾張豆卡時字很小，縮太多會認不出來
-async function shrink(file) {
+// 照片先縮到長邊 3600px 再辨識：一張照片拍好幾張豆卡時字很小，縮太多會認不出來（cloud.js 也有 shrink，名字不能重複）
+async function scanShrink(file) {
   const u = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
     const k = Math.min(1, 3600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); ratio = img.naturalWidth / img.naturalHeight;
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', .85).split(',')[1];
+    return c;
   } finally { URL.revokeObjectURL(u); }
 }
-let scanId = 0, picker, ratio = 1, scanSub = '';
+let scanId = 0, picker, ratio = 1, scanSub = '', full = null; // full：縮好的整張照片，網頁版第二段從這裡裁
+/* ---------- 網頁版的文字辨識（Tesseract） ---------- */
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let tess = null, tessMsg = '';
+const tessWorker = () => tess ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = TESS; s.onload = ok; s.onerror = no; document.head.append(s); })
+  .then(() => Tesseract.createWorker('eng', 1, { logger: m => { if (m.status === 'recognizing text' && tessMsg) toast(`${tessMsg} ${Math.round(m.progress * 100)}%`); } }))
+  .catch(e => { tess = null; throw e; });
+const fit = (src, sx, sy, sw, sh, max, up = 1) => { const k = Math.min(up, max / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height); return c; };
+const readLines = async (w, c, map) => { // 跟 App 回傳的格式一樣：{ t, x, y, w, h }，以左上角為原點、0–1 的比例
+  const { data } = await w.recognize(c, {}, { blocks: true }), out = [];
+  const put = ws => { // 一段字：太糊（信心低）或沒有字母數字的就丟掉
+    const t = ws.map(x => x.text).join(' ').replace(/\s+/g, ' ').trim(), cf = ws.reduce((a, x) => a + x.confidence, 0) / ws.length; if (!t || cf < 40 || !/[\p{L}\p{N}]{2}/u.test(t)) return;
+    const x0 = Math.min(...ws.map(x => x.bbox.x0)), y0 = Math.min(...ws.map(x => x.bbox.y0)), x1 = Math.max(...ws.map(x => x.bbox.x1)), y1 = Math.max(...ws.map(x => x.bbox.y1));
+    out.push(map({ t, x: x0 / c.width, y: y0 / c.height, w: (x1 - x0) / c.width, h: (y1 - y0) / c.height }));
+  };
+  // Tesseract 會把並排兩張卡的同一行接成一長串；字和字之間空很大就切開，才跟 App 的一行一行一樣
+  for (const b of data.blocks || []) for (const p of b.paragraphs) for (const l of p.lines) {
+    const ws = (l.words || []).filter(x => x.text.trim()), hs = ws.map(x => x.bbox.y1 - x.bbox.y0).sort((a, b) => a - b), h = hs[hs.length >> 1] || 0; let seg = [];
+    for (const x of ws) { const p = seg[seg.length - 1]; if (p && (x.bbox.x0 - p.bbox.x1 > h * 1.2 || Math.abs((x.bbox.y0 + x.bbox.y1) - (p.bbox.y0 + p.bbox.y1)) > h * 1.4)) { put(seg); seg = []; } seg.push(x); }
+    if (seg.length) put(seg);
+  }
+  return out;
+};
+async function webOcr({ id, crops }) {
+  try {
+    if (!tess) toast('第一次使用要下載辨識工具，請稍等…');
+    const w = await tessWorker();
+    if (!crops) { tessMsg = '辨識中…'; return kakaOcr(id, await readLines(w, fit(full, 0, 0, full.width, full.height, 2400), l => l)); }
+    const all = [];
+    for (const [i, [x, y, cw, ch]] of crops.entries()) { // 每張卡各自裁下來放大（最多 3 倍）再讀一次，座標換回整張照片
+      if (id !== scanId) return; tessMsg = `仔細辨識第 ${i + 1}/${crops.length} 張…`;
+      const c = fit(full, x * full.width, y * full.height, cw * full.width, ch * full.height, 2200, 3);
+      all.push(...await readLines(w, c, l => ({ ...l, x: x + l.x * cw, y: y + l.y * ch, w: l.w * cw, h: l.h * ch, c: i })));
+    }
+    kakaOcr(id, all);
+  } catch { tessMsg = ''; if (id !== scanId) return; if (crops) kakaOcr(id, []); else toast('辨識工具載入失敗，請確認網路後再試一次'); }
+  finally { tessMsg = ''; }
+}
+const ocrPost = m => native() ? webkit.messageHandlers.ocr.postMessage(m.crops ? m : { id: m.id, data: full.toDataURL('image/jpeg', .85).split(',')[1] }) : webOcr(m);
 // 從訂閱頁拍的：豆子記在那個訂閱底下，收到日填今天，價錢和重量沿用訂閱的設定（跟按「收到了」一樣）
 const subExtra = o => { const s = scanSub && typeof subBy === 'function' && subBy(scanSub); return s ? { sub: s.id, got: day(new Date()), ...(perBag(s) === '' ? {} : { price: String(perBag(s)) }), ...(o.weight || !s.weight ? {} : { weight: s.weight }) } : {}; };
 A.scanBean = v => {
@@ -149,7 +189,7 @@ A.scanBean = v => {
   f.onchange = async () => {
     const file = f.files?.[0]; f.remove(); if (!file) return;
     toast('辨識中…'); clearTimeout(stage?.timer); stage = null;
-    try { webkit.messageHandlers.ocr.postMessage({ id: ++scanId, data: await shrink(file) }); } catch { toast('照片讀不到，請再試一次'); }
+    try { full = await scanShrink(file); ocrPost({ id: ++scanId }); } catch { toast('照片讀不到，請再試一次'); }
   };
   document.body.append(f); f.click();
 };
@@ -168,17 +208,19 @@ globalThis.kakaOcr = (id, lines) => {
   if (id !== scanId) return;
   if (stage) { // 第二段回來了：每行已經標好是第幾張（c）。某張放大後反而讀不到東西就用第一段的結果
     const { groups, timer } = stage; stage = null; clearTimeout(timer);
-    const fine = groups.map((g, i) => { const z = (Array.isArray(lines) ? lines : []).filter(l => l.c === i); return z.length >= g.length * .6 ? z : g; });
-    return addMany(good(fine));
+    // 一個框裡如果還夾著兩張卡就再分一次；框有重疊時同一張可能讀到兩次，同名的只留欄位多的
+    const fine = groups.flatMap((g, i) => { const z = (Array.isArray(lines) ? lines : []).filter(l => l.c === i), u = z.length >= g.length * .6 ? z : g, s = splitCards(u, ratio); return s.length > 1 ? s : [u]; });
+    const best = new Map(); for (const o of good(fine)) { const k = o.name.toLowerCase(), b = best.get(k); if (!b || Object.keys(o).length > Object.keys(b).length) best.set(k, o); }
+    return addMany([...best.values()]);
   }
   if (!Array.isArray(lines) || !lines.length) return toast('看不出文字，靠近一點、亮一點再拍一次');
   const groups = splitCards(lines, ratio);
   if (groups.length > 1 && good(groups).length > 1) {
     // 好幾張同框時字很小：請 App 把每張卡各自裁下來放大再辨識一次，準很多。舊版 App 不會回應，等不到就用第一段的結果
     const pad = .012, crops = groups.map(g => { const x0 = Math.max(0, Math.min(...g.map(l => l.x)) - pad), y0 = Math.max(0, Math.min(...g.map(l => l.y)) - pad * ratio); return [x0, y0, Math.min(1, Math.max(...g.map(l => l.x + l.w)) + pad) - x0, Math.min(1, Math.max(...g.map(l => l.y + l.h)) + pad * ratio) - y0]; });
-    const my = ++scanId; stage = { groups, timer: setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, 20000) };
+    const my = ++scanId; stage = { groups, timer: setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, native() ? 20000 : 240000) };
     toast(`找到 ${groups.length} 張豆卡，仔細辨識中…`);
-    try { webkit.messageHandlers.ocr.postMessage({ id: my, crops }); } catch { clearTimeout(stage.timer); stage = null; addMany(good(groups)); }
+    try { ocrPost({ id: my, crops }); } catch { clearTimeout(stage.timer); stage = null; addMany(good(groups)); }
     return;
   }
   const o = parseCard(lines); start('bean', { id: uid(), ...o, ...subExtra(o) }); draft.was = ''; saveDraft(); // 掃出來的內容算「改過」，取消時會先問

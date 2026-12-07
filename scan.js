@@ -28,7 +28,7 @@ function cardDate(t) {
 }
 // 豆卡上跟豆子無關的字（SEY 的價格透明表和固定說明），先丟掉才不會被當成欄位
 const JUNK = /farm gate|\bF[O0D]B\b|\bDD?P\b|\/\s*KG\b|COP\/CARGA|pric[il]ng|transparen|sey[. ]coffee|cost of ge|place o[f ]|sustainab|inclusion of|specialty coffee/i;
-const LOGO = /^[^\w]?S?SEY[^\w]{0,2}$/i; // 網頁版的辨識常多讀一個引號或點
+const LOGO = /^[^\w]{0,2}\s?S?SEY[^\w]{0,2}$/i; // 網頁版的辨識常多讀一個引號或點
 const lev = (a, b) => { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let k = 1; k <= b.length; k++) q[k] = Math.min(p[k] + 1, q[k - 1] + 1, p[k - 1] + (a[i - 1] !== b[k - 1])); p = q; } return p[b.length]; };
 const FUZZY = [['variety', 'VARIETAL'], ['variety', 'VARIETY'], ['process', 'PROCESSING'], ['region', 'REGION'], ['altitude', 'ALTITUDE'], ['harvest', 'HARVEST'], ['producer', 'PRODUCER']];
 // 這一行是不是欄位標題；字太小時會認錯一兩個字母（VABIETAL），全大寫的單字差兩個字母以內也算
@@ -60,7 +60,10 @@ function parseCard(lines) {
   const cand = L.filter(l => !l.used && /[A-Za-z一-鿿]{2}/.test(l.t) && l.t.length <= 48 && !/coffee roasters?$/i.test(l.t) && !Object.keys(CN).some(c => c.toLowerCase() === l.t.toLowerCase()));
   const hs = cand.map(l => l.h).sort((a, b) => a - b), tall = cand.filter(l => /[一-鿿]{2}/.test(l.t) || (l.t.match(/[A-Za-z]/g) || []).length >= 4).sort((a, b) => b.h - a.h)[0]; // 圖案誤讀成的短字（像「& oor」）不算
   // SEY 的名字跟右上角的 logo 同一排，比 logo 還高的是照片邊緣誤讀出來的字
-  const logo = L.find(l => LOGO.test(l.t)), top = logo ? cand.filter(l => l.y + l.h > logo.y - logo.h)[0] : null;
+  // 裁切時可能帶到上一張卡的邊，所以取跟 logo 最對齊的那行，沒有才退回 logo 那排以下的第一行
+  const mid = l => l.y + l.h / 2, logo = L.find(l => LOGO.test(l.t)), top = logo ? cand.filter(l => Math.abs(mid(l) - mid(logo)) < logo.h * 1.5).sort((a, b) => Math.abs(mid(a) - mid(logo)) - Math.abs(mid(b) - mid(logo)))[0] || cand.filter(l => l.y + l.h > logo.y - logo.h)[0] : null;
+  // 名字前面黏到卡片邊緣誤讀的符號（像「E :* Harold」），從最後一個符號後面開始取
+  if (top) top.t = top.t.replace(/^.*[^\w\s'’.,&#-]+\s+(?=\p{Lu})/u, '');
   const head = o.roaster !== 'SEY' && tall && tall.h > hs[hs.length >> 1] * 1.4 ? tall : o.roaster === 'SEY' && top ? top : cand[0];
   let lot = '', v0 = '';
   if (head) { // 名字下面靠左對齊的幾行：莊園或批次、「品種 - 處理法」、國家
@@ -129,9 +132,22 @@ function gridGaps(lines, groups, pad = 0) {
 // 但 logo 幾乎都認得到，就算少了幾個，同一行、同一列的其他 logo 也撐得起格子
 function gridSplit(L) {
   const logos = L.filter(l => LOGO.test(String(l.t).trim())); if (logos.length < 2) return null;
-  const clus = (vs, tol) => { const c = []; for (const v of [...vs].sort((a, b) => a - b)) { const k = c.find(k => v - k[k.length - 1] < tol); if (k) k.push(v); else c.push([v]); } return c.map(k => k[k.length >> 1]); };
-  const cols = clus(logos.map(l => l.x + l.w / 2), .08), rows = clus(logos.map(l => l.y + l.h / 2), .08);
-  if (cols.length * rows.length < 2 || cols.length * rows.length > 12 || logos.length * 2 < cols.length * rows.length) return null;
+  const clus = (vs, tol) => { const c = []; for (const v of [...vs].sort((a, b) => a - b)) { const k = c.find(k => v - k[k.length - 1] < tol); if (k) k.push(v); else c.push([v]); } return c; };
+  // 整排的 logo 都沒認到時（手機照片常整排漏掉），用行距把格子補齊：行距從 logo 或每張卡都有的標題（REGION、HARVEST…）排出的行算，
+  // 最後一排 logo 下面還有一大段字（超過一張卡高）就再加一排；logo 在卡的右上角，所以往下、往左會延伸將近一整張卡，往上、往右不會
+  const kinds = [logos, ...Object.values(L.reduce((m, l) => { const k = labelOf(String(l.t).trim())?.[0]; if (k) (m[k] ||= []).push(l); return m; }, {}))];
+  // 行距：每一種東西（logo、各個標題）自己排出的行之間最小的間隔，取各種的中位數；內文裡碰巧讀到的字會亂掉一兩種，中位數不受影響
+  const step = f => { const d = kinds.map(a => { const m = clus(a.map(f), .08).map(k => k[k.length >> 1]); return Math.min(...m.slice(1).map((v, i) => v - m[i])); }).filter(v => v >= .1 && v < 1).sort((a, b) => a - b); return d.length ? d[d.length >> 1] : 0; };
+  const grow = (cs, s, f, lo, hi) => {
+    if (s < .1) return cs; const v = L.map(f), n = x => v.filter(x).length >= 3;
+    for (let i = 1; i < cs.length; i++) if (cs[i] - cs[i - 1] > s * 1.6) cs.splice(i, 0, cs[i - 1] + s);
+    while (cs.length < 6 && n(x => x > cs[cs.length - 1] + s * hi)) cs.push(cs[cs.length - 1] + s);
+    while (cs.length < 6 && n(x => x < cs[0] - s * lo)) cs.unshift(cs[0] - s);
+    return cs;
+  };
+  const cx = l => l.x + l.w / 2, cy = l => l.y + l.h / 2, m = k => k[k.length >> 1];
+  const cols = grow(clus(logos.map(cx), .08).map(m), step(cx), cx, 1.05, .6), rows = grow(clus(logos.map(cy), .08).map(m), step(cy), cy, .6, 1.05);
+  if (cols.length * rows.length < 2 || cols.length * rows.length > 12 || logos.length * 3 < cols.length * rows.length) return null;
   // 兩個 logo 中間：找被最少行字跨過、而且最寬的那段空隙，取它的中間
   const cut = (a, b, lo, hi) => { let best = null, run = null; for (let v = a + .005; v < b; v += .002) { const c = L.filter(l => lo(l) < v && v < hi(l)).length; if (!run || c !== run.c || v - run.e > .003) run = { c, s: v, e: v }; else run.e = v; if (!best || c < best.c || (c === best.c && run.e - run.s > best.e - best.s)) best = { ...run }; } return (best.s + best.e) / 2; };
   const edges = (cs, lo, hi) => [-1, ...cs.slice(1).map((c, i) => cut(cs[i], c, lo, hi)), 2];
@@ -216,8 +232,9 @@ async function webOcr({ id, crops }) {
       const c = up => fit(full, x * full.width, y * full.height, cw * full.width, ch * full.height, 2200, up), map = l => ({ ...l, x: x + l.x * cw, y: y + l.y * ch, w: l.w * cw, h: l.h * ch, c: i });
       // 某一張讀到一半出錯（手機記憶體不夠之類）就跳過那張，其他張照樣用
       let got = await readLines(w, c(3), map).catch(() => []);
-      // 讀不太到字：有的卡放大反而讀不到，先用原尺寸再讀一次，還是不行就只留白字再試，取讀到最多的
-      for (const f of [() => c(1), () => inkify(c(3))]) { if (got.length >= 10 || id !== scanId) break; const alt = await readLines(w, f(), map).catch(() => []); if (alt.length > got.length) got = alt; }
+      // 整理不出一張卡（讀到的是一堆亂碼也算）：有的卡放大反而讀不到，先用原尺寸再讀一次，還是不行就只留白字再試；整理得出卡的優先，再比行數
+      const score = z => (good([z]).length ? 1e4 : 0) + z.length;
+      for (const f of [() => c(1), () => inkify(c(3))]) { if (score(got) >= 1e4 || id !== scanId) break; const alt = await readLines(w, f(), map).catch(() => []); if (score(alt) > score(got)) got = alt; }
       all.push(...got);
     }
     kakaOcr(id, all);

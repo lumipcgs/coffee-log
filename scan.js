@@ -108,7 +108,9 @@ function splitCards(lines, ratio = 1) {
   const box = g => { const x0 = Math.min(...g.map(l => l.x)), y0 = Math.min(...g.map(l => l.y)); return { x0, y0, x1: Math.max(...g.map(l => l.x + l.w)), y1: Math.max(...g.map(l => l.y + l.h)) }; };
   const far = (l, b) => { const cx = l.x + l.w / 2, cy = l.y + l.h / 2; return Math.hypot(Math.max(b.x0 - cx, 0, cx - b.x1) * ratio, Math.max(b.y0 - cy, 0, cy - b.y1)); };
   const sets = {}; L.forEach(l => { const k = LOGO.test(String(l.t).trim()) ? '@logo' : labelOf(l.t)?.[0]; if (k) (sets[k] ||= []).push(l); });
-  const cnt = Object.values(sets).map(a => a.length).sort((a, b) => b - a), n = cnt[1] || 0; // 取第二多的次數：至少兩種東西都出現這麼多次才算數，字被反光蓋掉少認到一兩個也沒關係
+  // 幾張卡：取出現最多次的那種東西的次數，但要有另一種東西也出現差不多次（最多少一次）才算數。
+  // 字被反光蓋掉時某些標題會少認到一個，所以不能要求每種都一樣多
+  const cnt = Object.values(sets).map(a => a.length).sort((a, b) => b - a), n = cnt.find((c, i) => c >= 2 && cnt.some((d, k) => k !== i && d >= Math.max(2, c - 1))) || 0;
   if (n < 2) return [L];
   let gs;
   {
@@ -117,8 +119,9 @@ function splitCards(lines, ratio = 1) {
       if (k === key || sets[k].length < 2 || sets[k].length > n + 1) continue;
       const Q = sets[k].map(at), ds = P.flatMap(p => Q.map(q => [q[0] - p[0], q[1] - p[1]]));
       const d = ds.map(d => [ds.filter(e => Math.hypot(e[0] - d[0], e[1] - d[1]) < tol).length, -Math.hypot(d[0], d[1]), d]).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0][2]; // 出現最多次的相對位置
-      Q.forEach((q, j) => { const [e, i] = P.map((p, i) => [Math.hypot(q[0] - p[0] - d[0], q[1] - p[1] - d[1]), i]).sort((a, b) => a[0] - b[0])[0]; if (e < tol * 1.5) gs[i].push(sets[k][j]); });
+      Q.forEach((q, j) => { const [e, i] = P.map((p, i) => [Math.hypot(q[0] - p[0] - d[0], q[1] - p[1] - d[1]), i]).sort((a, b) => a[0] - b[0])[0]; if (e < tol * 1.5) gs[i].push(sets[k][j]); else { P.push([q[0] - d[0], q[1] - d[1]]); gs.push([sets[k][j]]); } }); // 對不到任何一張：那張卡的「基準」沒被認到，照相對位置補一張
     }
+    gs = gs.filter((g, i) => i < n || g.length >= 2); // 補出來的卡至少要有兩樣東西對得上，免得認錯一個字就多出一張
   }
   const has = new Set(gs.flat()); let rest = L.filter(l => !has.has(l));
   while (rest.length) { const [, l, g] = rest.map(l => { const [d, g] = gs.map(g => [far(l, box(g)), g]).sort((a, b) => a[0] - b[0])[0]; return [d, l, g]; }).sort((a, b) => a[0] - b[0])[0]; g.push(l); rest = rest.filter(x => x !== l); } // 從最近的開始歸，卡片範圍會慢慢長大

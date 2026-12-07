@@ -433,8 +433,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && dr
 navigator.storage?.persist?.().catch(() => { });
 if ('serviceWorker' in navigator) { // 有新版就自己換上；正在填東西時先不動
   const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false, asked = 0;
-  const swap = () => { if (fresh && !draft && ['log', 'beans', 'stats', 'brew'].includes(view.p) && !$('#sheet').classList.contains('show') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { fresh = false; location.reload(); } };
+  const swap = () => { if (fresh && !draft && ['log', 'beans', 'stats', 'brew'].includes(view.p) && !$('#sheet').classList.contains('show') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { fresh = false; try { sessionStorage.setItem('coffeelog.back', JSON.stringify(view)); } catch { } location.reload(); } };
   sw.addEventListener('controllerchange', () => { fresh = had; swap(); });
   sw.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) return; swap(); if (Date.now() - asked > 6e4) { asked = Date.now(); r.update().catch(() => { }); } })).catch(() => { });
 }
 if (draft?.start) view = { p: 'form' };
+// 自動換新版會重新載入：回到剛剛在看的那一頁，不要被拉回首頁
+try { const v = JSON.parse(sessionStorage.getItem('coffeelog.back') || 'null'); sessionStorage.removeItem('coffeelog.back'); if (v && view.p === 'log' && (['beans', 'stats'].includes(v.p) || (v.p === 'brew' && db.brews.some(x => x.id === v.id)))) view = { p: v.p, id: v.id }; } catch { }

@@ -214,9 +214,10 @@ async function webOcr({ id, crops }) {
     for (const [i, [x, y, cw, ch]] of crops.entries()) { // 每張卡各自裁下來放大（最多 3 倍）再讀一次，座標換回整張照片
       if (id !== scanId) return; tessMsg = `仔細辨識第 ${i + 1}/${crops.length} 張…`;
       const c = up => fit(full, x * full.width, y * full.height, cw * full.width, ch * full.height, 2200, up), map = l => ({ ...l, x: x + l.x * cw, y: y + l.y * ch, w: l.w * cw, h: l.h * ch, c: i });
-      let got = await readLines(w, c(3), map);
+      // 某一張讀到一半出錯（手機記憶體不夠之類）就跳過那張，其他張照樣用
+      let got = await readLines(w, c(3), map).catch(() => []);
       // 讀不太到字：有的卡放大反而讀不到，先用原尺寸再讀一次，還是不行就只留白字再試，取讀到最多的
-      for (const f of [() => c(1), () => inkify(c(3))]) { if (got.length >= 10 || id !== scanId) break; const alt = await readLines(w, f(), map); if (alt.length > got.length) got = alt; }
+      for (const f of [() => c(1), () => inkify(c(3))]) { if (got.length >= 10 || id !== scanId) break; const alt = await readLines(w, f(), map).catch(() => []); if (alt.length > got.length) got = alt; }
       all.push(...got);
     }
     kakaOcr(id, all);
@@ -255,8 +256,8 @@ globalThis.kakaOcr = (id, lines) => {
   if (stage) { // 第二段回來了：每行已經標好是第幾張（c）。某張放大後反而讀不到東西就用第一段的結果
     const { groups, timer } = stage; stage = null; clearTimeout(timer);
     // 一個框裡如果還夾著兩張卡就再分一次；框有重疊時同一張可能讀到兩次，同名的只留欄位多的
-    // 照格子裁的一格就是一張，不再切
-    const fine = groups.flatMap((g, i) => { const z = (Array.isArray(lines) ? lines : []).filter(l => l.c === i), u = z.length >= g.length * .6 ? z : g, s = g.box ? [u] : splitCards(u, ratio); return s.length > 1 ? s : [u]; });
+    // 照格子裁的一格就是一張，不再切；單獨重讀的那格能整理成一張卡就用它，第一段的格子常混到旁邊的字，行數多不代表比較準
+    const fine = groups.flatMap((g, i) => { const z = (Array.isArray(lines) ? lines : []).filter(l => l.c === i), u = (g.box ? good([z]).length : z.length >= g.length * .6) ? z : g, s = g.box ? [u] : splitCards(u, ratio); return s.length > 1 ? s : [u]; });
     // 照格子裁的不會重疊，不同張剛好認成同名也要留著
     const best = new Map(); for (const [j, o] of good(fine).entries()) { if (groups[0].box) { best.set(j, o); continue; } const k = o.name.toLowerCase(), b = best.get(k); if (!b || Object.keys(o).length > Object.keys(b).length) best.set(k, o); }
     return addMany([...best.values()]);
@@ -267,7 +268,8 @@ globalThis.kakaOcr = (id, lines) => {
     // 好幾張同框時字很小：請 App 把每張卡各自裁下來放大再辨識一次，準很多。舊版 App 不會回應，等不到就用第一段的結果
     const pad = .012, crops = groups.map(g => { if (g.box) { const [a, b, c, d] = g.box; return [a, b, c - a, d - b]; } const x0 = Math.max(0, Math.min(...g.map(l => l.x)) - pad), y0 = Math.max(0, Math.min(...g.map(l => l.y)) - pad * ratio); return [x0, y0, Math.min(1, Math.max(...g.map(l => l.x + l.w)) + pad) - x0, Math.min(1, Math.max(...g.map(l => l.y + l.h)) + pad * ratio) - y0]; });
     const gaps = groups[0].box ? [] : gridGaps(lines, groups, pad); crops.push(...gaps); // 格子裡缺的那幾格也裁下來試試，第一段沒有它的字，所以後備是空的
-    const my = ++scanId; stage = { groups: [...groups, ...gaps.map(() => [])], timer: setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, native() ? 20000 : 240000) };
+    // 網頁版在手機上一張張慢慢讀可能要好幾分鐘，但一定會回來（讀失敗也會），所以不設時限；只有 App 要防舊版不回應
+    const my = ++scanId; stage = { groups: [...groups, ...gaps.map(() => [])], timer: native() ? setTimeout(() => { if (scanId === my && stage) { stage = null; scanId++; addMany(good(groups)); } }, 20000) : 0 };
     toast(`找到 ${crops.length} 張豆卡，仔細辨識中…`);
     try { ocrPost({ id: my, crops }); } catch { clearTimeout(stage.timer); stage = null; addMany(good(groups)); }
     return;

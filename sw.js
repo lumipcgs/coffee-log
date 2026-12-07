@@ -1,5 +1,5 @@
 // 改動任何檔案後，把版本號加一
-const V = 'coffeelog-v49';
+const V = 'coffeelog-v50';
 const FONTS = 'coffeelog-fonts';
 const FILES = ['./', 'index.html', 'style.css', 'skin.css', 'shell.css', 'y2k.css', 'themes.css', 'theme.js', 'i18n.js', 'lang-en.js', 'lang-ja.js', 'lang-hi.js', 'app.js', 'cupping.js', 'sync.js', 'config.js', 'cloud.js', 'social.js', 'place.js', 'where.js', 'club.js', 'set.js', 'club.png', 'desk.js', 'easy.js', 'sub.js', 'fun.js', 'scan.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(

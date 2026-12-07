@@ -21,9 +21,9 @@ const chev = ico('<path d="M9 5l7 7-7 7"/>');
 function subsPage() {
   const m = /^\d{4}-\d{2}$/.test(view.id || '') ? view.id : nowMon(), l = gotIn(m), g = sum(l, n => num(n.weight) || 0), $$ = sum(l, n => num(n.price) || 0);
   const groups = {}; for (const n of l) (groups[subName(n.sub) || n.roaster || '其他'] ??= []).push(n);
-  const row = n => `<button class="srow" data-a="openBean" data-v="${esc(n.id)}"><span><b>${esc(n.name)}</b><small class="num">${[n.roaster, num(n.weight) && rd(num(n.weight)) + ' g', num(n.price) && '$' + rd(num(n.price), 0)].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' ')}</small></span><small class="num">${gotOf(n).slice(5).replace('-', '/')}</small></button>`;
+  const row = n => `<button class="srow" data-a="openBean" data-v="${esc(n.id)}" data-hold="bean|${esc(n.id)}"><span><b>${esc(n.name)}</b><small class="num">${[n.roaster, num(n.weight) && rd(num(n.weight)) + ' g', num(n.price) && '$' + rd(num(n.price), 0)].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' ')}</small></span><small class="num">${gotOf(n).slice(5).replace('-', '/')}</small></button>`;
   const k = (t, v) => `<div><div class="mute">${t}</div><div class="kpi num">${v}</div></div>`;
-  const sl = s => { const c = l.filter(n => n.sub === s.id).length; return `<div class="subr${s.off ? ' off' : ''}"><button class="srow" data-a="subEdit" data-v="${esc(s.id)}"><span><b>${esc(s.name)}</b><small class="num">${[EVERY.find(x => x[0] === s.every)[1], num(s.price) && '$' + rd(num(s.price), 0), (num(s.bags) || 1) + ' 包', s.off && '暫停中'].filter(Boolean).map(x => `<span>${x}</span>`).join(' ')}</small></span><small class="num">${c ? `本月 ${c} 包` : ''}</small></button>${!s.off && typeof canScan === 'function' && canScan() ? `<button class="got1" data-a="scanBean" data-v="${esc(s.id)}">拍豆卡</button>` : ''}${s.off || hostOf(s) ? '' : `<button class="got1" data-a="subGot" data-v="${esc(s.id)}">收到了</button>`}</div>${!s.off && hostOf(s) ? pickBox(s) : ''}`; };
+  const sl = s => { const c = l.filter(n => n.sub === s.id).length; return `<div class="subr${s.off ? ' off' : ''}"><button class="srow" data-a="subEdit" data-v="${esc(s.id)}" data-hold="sub|${esc(s.id)}"><span><b>${esc(s.name)}</b><small class="num">${[EVERY.find(x => x[0] === s.every)[1], num(s.price) && '$' + rd(num(s.price), 0), (num(s.bags) || 1) + ' 包', s.off && '暫停中'].filter(Boolean).map(x => `<span>${x}</span>`).join(' ')}</small></span><small class="num">${c ? `本月 ${c} 包` : ''}</small></button>${!s.off && typeof canScan === 'function' && canScan() ? `<button class="got1" data-a="scanBean" data-v="${esc(s.id)}">拍豆卡</button>` : ''}${s.off || hostOf(s) ? '' : `<button class="got1" data-a="subGot" data-v="${esc(s.id)}">收到了</button>`}</div>${!s.off && hostOf(s) ? pickBox(s) : ''}`; };
   return `<button class="link" data-go="beans">‹ 豆子</button><h1>訂閱</h1>
   <div class="mon1"><button class="link" data-a="subMon" data-v="-1" aria-label="上個月">‹</button><b class="num">${monName(m)}</b><button class="link" data-a="subMon" data-v="1" aria-label="下個月" ${m >= nowMon() ? 'disabled' : ''}>›</button></div>
   <div class="card grid">${k('收到', l.length + ' 包')}${k('總重', rd(g) + ' g')}${k('花費', '$' + rd($$, 0))}${k('平均每包', l.length ? '$' + rd($$ / l.length, 0) : '—')}</div>
@@ -51,7 +51,7 @@ Object.assign(A, {
     if (!g('su-name')) return toast('請填烘豆商或方案'); const prev = db.subs; db.subs = subBy(v) ? subs().map(x => x.id === v ? s : x) : [...subs(), s];
     if (!save()) { db.subs = prev; return; } closeSheet(); render(); toast('已儲存');
   },
-  subDel(v) { if (!confirm('刪除這個訂閱？已收到的豆子會保留。')) return; db.subs = subs().filter(s => s.id !== v); save(); closeSheet(); render(); },
+  subDel(v) { closeSheet(); drop('sub', v); },
   subGot(v) { A.subType(v); },
   subSel(v) { const [sid, k] = v.split(':'), p = pk[sid]; if (!p) return; p.sel = p.sel === +k ? null : +k; pickPaint(sid); },
   subG(v) { const [sid, g] = v.split(':'), e = $('#gw-' + sid); if (e) e.value = g; e?.closest('.gb1')?.querySelectorAll('.chips button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },

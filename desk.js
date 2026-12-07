@@ -71,9 +71,18 @@ go = function (p, id) {
   let s = null, skip = false;
   document.addEventListener('pointerdown', e => { const w = e.target.closest('[data-sw]'); s = w && e.isPrimary ? { w, el: w.lastElementChild, x: e.clientX, y: e.clientY, d: 0, on: false } : null; skip = false; });
   document.addEventListener('pointermove', e => { if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.on) { if (Math.abs(dy) > 10) { s = null; return; } if (Math.abs(dx) < 10) return; s.on = true; s.r = dx > 0; s.w.classList.add('swiping'); s.w.classList.toggle('swr', s.r); s.el.style.transition = 'none'; } const m = s.r ? dx : -dx, k = Math.max(0, m > 150 ? 150 + (m - 150) / 4 : m); s.d = s.r ? k : -k; s.el.style.transform = `translateX(${s.d}px)`; s.w.classList.toggle('armed', k > 100); });
-  const end = ok => { if (!s) return; const { w, el, on, d } = s; s = null; if (!on) return; skip = true; setTimeout(() => skip = false, 60); el.style.transition = ''; el.style.transform = ''; w.classList.remove('armed'); setTimeout(() => w.classList.remove('swiping', 'swr'), 420); if (ok && d < -100) A.sheetAgain(w.dataset.sw); if (ok && d > 100) dropBrew(w.dataset.sw); };
+  const end = ok => { if (!s) return; const { w, el, on, d } = s; s = null; if (!on) return; skip = true; setTimeout(() => skip = false, 60); el.style.transition = ''; el.style.transform = ''; w.classList.remove('armed'); setTimeout(() => w.classList.remove('swiping', 'swr'), 420); if (ok && d < -100) A.sheetAgain(w.dataset.sw); if (ok && d > 100) drop('brew', w.dataset.sw); };
   document.addEventListener('pointerup', () => end(true)); document.addEventListener('pointercancel', () => end(false));
   document.addEventListener('click', e => { if (skip) { skip = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
+{ // 長按刪除（豆子、杯測、烘豆商、訂閱）
+  let h = null, skip = false; const stop = () => { if (!h) return; clearTimeout(h.t); clearTimeout(h.p); h.el.classList.remove('press'); h = null; };
+  document.addEventListener('pointerdown', e => { const el = e.isPrimary && e.target.closest?.('[data-hold]'); stop(); if (!el) return; h = { el, x: e.clientX, y: e.clientY, p: setTimeout(() => el.classList.add('press'), 150), t: setTimeout(() => { const [k, ...r] = el.dataset.hold.split('|'); stop(); skip = true; setTimeout(() => skip = false, 700); drop(k, r.join('|')); }, 750) }; });
+  document.addEventListener('pointermove', e => { if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) stop(); });
+  document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop); addEventListener('scroll', stop, true);
+  document.addEventListener('click', e => { if (skip && e.target.closest?.('[data-hold]')) { skip = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.('[data-hold]')) e.preventDefault(); });
 }
 
 /* ---------- 再喝一次（底部面板） ---------- */

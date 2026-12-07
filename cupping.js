@@ -65,7 +65,7 @@ function qrSvg(text) {
 const cupArt = c => art([], c.id);
 function cupsPage() {
   return `<button class="link" data-go="log">‹ 紀錄</button><div class="row between"><h1>團體杯測</h1><button class="pri" data-a="cupNew">開一場</button></div>
-  ${[...cups()].sort((a, b) => b.at.localeCompare(a.at)).map(c => `<button class="shop" style="${cupArt(c)};width:100%;margin-bottom:14px" data-go="cup" data-id="${esc(c.id)}"><span><b>${esc(c.title)}</b><small class="num">${esc(c.at.slice(0, 10))}　${c.samples.length} 支豆子　${c.tasters.length} 人${c.open ? '　已公布' : ''}</small></span></button>`).join('') || '<p class="mute empty">約朋友一起盲測幾支豆子，各自評分，最後一起看名次。</p>'}`;
+  ${[...cups()].sort((a, b) => b.at.localeCompare(a.at)).map(c => `<button class="shop" style="${cupArt(c)};width:100%;margin-bottom:14px" data-go="cup" data-id="${esc(c.id)}" data-hold="cup|${esc(c.id)}"><span><b>${esc(c.title)}</b><small class="num">${esc(c.at.slice(0, 10))}　${c.samples.length} 支豆子　${c.tasters.length} 人${c.open ? '　已公布' : ''}</small></span></button>`).join('') || '<p class="mute empty">約朋友一起盲測幾支豆子，各自評分，最後一起看名次。</p>'}`;
 }
 const selfOn = d => !!d.blind && d.self !== false;
 function cupNewPage() {
@@ -190,7 +190,7 @@ Object.assign(A, {
     c.samples.push({ name: n.slice(0, 60), beanId: db.beans.find(b => b.name === n)?.id || '' }); c.tasters.forEach(t => t.s.push(cleanScore({}))); if (!save()) { c.samples.pop(); c.tasters.forEach(t => t.s.pop()); return; }
     closeSheet(); sendSetup(c); render(false); toast(`已加入樣品 ${L(c.samples.length - 1)}`);
   },
-  cupDel() { if (!confirm('確定刪除這場杯測和所有評分？無法復原。')) return; db.cups = cups().filter(c => c.id !== view.id); save(); go('cups'); },
+  cupDel() { const id = view.id; go('cups'); drop('cup', id); },
   cupJoin() { const n = $('#gname').value.trim(), g = guests[view.id]; if (!n) return toast('請填名字'); g.t.name = n.slice(0, 20); g.ts = Date.now(); put(GKEY, guests); sendScore(g, true); scoreAt = 0; document.documentElement.dataset.nav = 'push'; morph(() => render()); },
   cupSend() { const g = guests[view.id], m = g.n - doneCount(g.t); if (m && !confirm(`還有 ${m} 支沒評完，仍要交出嗎？`)) return; sendScore(g, true); go('wait', view.id); },
   cupShareCode() { return shareText(myCode(guests[view.id])); },

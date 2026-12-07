@@ -28,10 +28,14 @@ function toast(m, undo) {
   t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show', 'undo'), undo ? 6000 : 2400);
 }
 // 把剛加進來的豆子拿掉（給「復原」用）
-const dropBrew = id => { // 刪一杯，6 秒內可復原
-  const prev = db.brews, b = prev.find(x => x.id === id); if (!b) return false; db.brews = prev.filter(x => x !== b);
-  if (!save()) { db.brews = prev; return false; } render(false);
-  toast('已刪除這筆紀錄', () => { if (db.brews.some(x => x.id === id)) return; const i = prev.indexOf(b), l = [...db.brews]; l.splice(Math.min(i, l.length), 0, b); const now = db.brews; db.brews = l; if (!save()) { db.brews = now; return; } render(false); toast('已復原'); });
+const UNDO = { // 可以刪除並復原的清單：db 欄位、怎麼認、刪掉後的提示
+  bean: ['beans', x => x.id, x => `已刪除 ${x.name}`], brew: ['brews', x => x.id, () => '已刪除這筆紀錄'], cup: ['cups', x => x.id, x => `已刪除 ${x.title}`],
+  shop: ['shops', x => x, x => `已移除 ${shopInfo(x)[1]}`], sub: ['subs', x => x.id, x => `已刪除 ${x.name}`]
+};
+const drop = (kind, id) => { // 刪一筆，6 秒內可復原
+  const [k, key, msg] = UNDO[kind], prev = db[k] || [], n = prev.find(x => key(x) === id); if (n == null) return false; db[k] = prev.filter(x => x !== n);
+  if (!save()) { db[k] = prev; return false; } render(false);
+  toast(msg(n), () => { const cur = db[k] || []; if (cur.some(x => key(x) === id)) return; const l = [...cur]; l.splice(Math.min(prev.indexOf(n), l.length), 0, n); db[k] = l; if (!save()) { db[k] = cur; return; } render(false); toast('已復原'); });
   return true;
 };
 const unAdd = (ids, after) => () => { const prev = db.beans; db.beans = prev.filter(n => !ids.includes(n.id)); if (!save()) { db.beans = prev; return; } after?.(); toast('已復原'); };
@@ -202,7 +206,7 @@ function brewForm() {
   <button class="pri" style="width:100%" data-a="saveBrew">儲存</button>`;
 }
 function beansPage() {
-  const card = n => { const l = left(n), w = num(n.weight); return `<button class="bag ${okImg(n.img) ? 'pic' : ''}" data-a="openBean" data-v="${esc(n.id)}" style="${art([], n.name)}">${okImg(n.img) ? pic(n.img) : ''}<span class="bt"><small>${esc([n.roaster, n.roast].filter(Boolean).join('　'))}</small><b>${esc(n.name)}</b><small class="num">${[n.process, n.roastDate && `第 ${age(n.roastDate)} 天`, l != null && `剩 ${rd(l)} g`].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' ')}</small>${l != null ? `<i class="meter"><i style="width:${Math.max(0, Math.min(100, l / w * 100 || 0))}%"></i></i>` : ''}</span></button>`; };
+  const card = n => { const l = left(n), w = num(n.weight); return `<button class="bag ${okImg(n.img) ? 'pic' : ''}" data-a="openBean" data-v="${esc(n.id)}" data-hold="bean|${esc(n.id)}" style="${art([], n.name)}">${okImg(n.img) ? pic(n.img) : ''}<span class="bt"><small>${esc([n.roaster, n.roast].filter(Boolean).join('　'))}</small><b>${esc(n.name)}</b><small class="num">${[n.process, n.roastDate && `第 ${age(n.roastDate)} 天`, l != null && `剩 ${rd(l)} g`].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' ')}</small>${l != null ? `<i class="meter"><i style="width:${Math.max(0, Math.min(100, l / w * 100 || 0))}%"></i></i>` : ''}</span></button>`; };
   const a = db.beans.filter(x => !x.done), z = db.beans.filter(x => x.done);
   return `<div class="row between"><h1>豆子</h1><button class="pri" data-a="newBean">新增</button></div><button class="browse" data-a="drawOpen"><span><b>抽豆子</b><small>不知道喝什麼就交給運氣</small></span>${ico('<path d="M9 5l7 7-7 7"/>')}</button><button class="browse" data-go="shops"><span><b>逛烘豆商</b><small>從 SEY 等官網把豆卡加進來</small></span>${ico('<path d="M9 5l7 7-7 7"/>')}</button>${a.length ? `<div class="shelf">${a.map(card).join('')}</div>` : '<p class="mute empty">把豆子建檔後，會自動扣庫存、算養豆天數和每杯成本。</p>'}${z.length ? `<div class="day">已喝完</div><div class="shelf old">${z.map(card).join('')}</div>` : ''}`;
 }
@@ -247,7 +251,7 @@ async function loadAll(h) { const c = catalog[h]; for (let i = 0; i < 12 && (!c 
 const wantAll = () => (shopAll || shopQ.trim()) && view.p === 'shop' && catalog[view.id]?.more && loadAll(view.id);
 function shopsPage() {
   const hs = [...SHOPS.map(x => x[0]), ...(db.shops || []).filter(okHost)];
-  return `<button class="link" data-go="beans">‹ 豆子</button><h1>逛烘豆商</h1><div class="shops">${hs.map(h => { const x = shopInfo(h); return `<button class="shop" data-go="shop" data-id="${esc(h)}" style="${art(x[4], h)}"><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`; }).join('')}</div>
+  return `<button class="link" data-go="beans">‹ 豆子</button><h1>逛烘豆商</h1><div class="shops">${hs.map(h => { const x = shopInfo(h); return `<button class="shop" data-go="shop" data-id="${esc(h)}"${SHOPS.some(x => x[0] === h) ? '' : ` data-hold="shop|${esc(h)}"`} style="${art(x[4], h)}"><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`; }).join('')}</div>
   <div class="card"><h2>加入其他烘豆商</h2><p class="mute">貼上官網網址。使用 Shopify 的網站通常都能讀取。</p><div class="row"><input id="host" class="pill" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="例如 example.com" aria-label="官網網址"><button class="pri" data-a="addShop" style="flex:none">加入</button></div></div>`;
 }
 function cardsHtml() {
@@ -360,7 +364,7 @@ const A = {
   },
   editBrew() { start('brew', { ...blank('home'), ...db.brews.find(x => x.id === view.id) }, true); },
   again(v) { const o = { ...structuredClone(db.brews.find(x => x.id === (v || view.id))), id: uid(), at: now(), rating: 0, notes: '', flavors: [], sense: {}, steps: [] }; for (const k of ['tbt', 'first', 'draw', 'tds', 'yield', 'caffeine']) if (!(k === 'yield' && isEsp(o))) delete o[k]; if (o.type === 'home') delete o.price; start('brew', o); },
-  delBrew() { if (dropBrew(view.id)) go('log'); },
+  delBrew() { if (drop('brew', view.id)) go('log'); },
   newBean() { if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄'); start('bean', { id: uid() }); },
   openBean(v) { const n = bean(v); openSheet(beanCard(n, `<button class="pri" style="width:100%" data-a="brewBean" data-v="${esc(n.id)}">用這包沖一杯</button><button style="width:100%;margin-top:10px" data-a="editBean" data-v="${esc(n.id)}">編輯</button>${/^https:\/\//.test(n.src || '') ? `<a class="out" href="${esc(n.src)}" target="_blank" rel="noopener noreferrer">到官網查看</a>` : ''}`)); },
   brewBean(v) { if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄'); A.newBrew(); draft.o.beanId = v; saveDraft(); if (document.querySelector('[data-k=beanId]')) render(false); },
@@ -382,10 +386,10 @@ const A = {
     if (!okHost(h)) return toast('請輸入正確的網址');
     if (!SHOPS.some(x => x[0] === h) && !(db.shops || []).includes(h)) { db.shops = [...(db.shops || []), h]; if (!save()) return; } go('shop', h);
   },
-  delShop() { if (!confirm('從清單移除這家烘豆商？已加入的豆子會保留。')) return; db.shops = db.shops.filter(h => h !== view.id); save(); go('shops'); },
+  delShop() { const h = view.id; go('shops'); drop('shop', h); },
   editBean(v) { if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄'); start('bean', bean(v), true); },
   saveBean() { const n = draft.o; n.name = (n.name || '').trim(); if (!n.name) return toast('請填名稱'); const prev = db.beans; db.beans = prev.some(x => x.id === n.id) ? prev.map(x => x.id === n.id ? n : x) : [n, ...prev]; if (!save()) { db.beans = prev; return; } done('beans'); toast('已儲存'); },
-  delBean() { if (!confirm('確定刪除這包豆子？沖煮紀錄會保留。')) return; const id = draft.o.id; db.beans = db.beans.filter(x => x.id !== id); save(); done('beans'); },
+  delBean() { const id = draft.o.id; done('beans'); drop('bean', id); },
   export: () => share(`咖咖地圖-${day(new Date())}.json`, JSON.stringify({ app: 'coffeelog', v: 1, ...db }), 'application/json'),
   csv() {
     const K = ['at', 'type', 'beanName', 'method', 'filter', 'grinder', 'grind', 'coarse', 'micron', 'dose', 'water', 'temp', 'waterType', 'ppm', 'bloomW', 'bloomT', 'bar', 'ice', 'tbt', 'first', 'draw', 'yield', 'tds', 'drink', 'shop', 'size', 'hot', 'shopBean', 'extra', 'rating', 'notes', 'place', 'wx'];

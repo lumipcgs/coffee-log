@@ -96,3 +96,6 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);scroll-padding
 .act.del{justify-content:flex-start;padding:0 0 0 28px}
 .swiping:not(.swr) .act.del,.swr .act:not(.del){visibility:hidden}
 .armed .act.del{background:#d0453b;color:#fff}
+/* 長按刪除 */
+[data-hold]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[data-hold].press{transform:scale(.92);filter:brightness(.8);transition:transform .6s ease-in,filter .6s ease-in}

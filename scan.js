@@ -37,7 +37,7 @@ function labelOf(t) {
   if (/^[A-Z0-9]{5,11}$/.test(t)) { const f = FUZZY.find(([, w]) => Math.abs(w.length - t.length) <= 1 && lev(t, w) <= 2); if (f) return [f[0], /^.*$/]; }
   return null;
 }
-const title = t => /[A-Z]{3}/.test(t) && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s\-/#(])([a-zà-ÿ])/g, (m, p, c) => p + c.toUpperCase()) : t; // 全大寫的英文改成一般寫法，比較好讀
+const nice = t => /[A-Z]{3}/.test(t) && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s\-/#(])([a-zà-ÿ])/g, (m, p, c) => p + c.toUpperCase()) : t; // 全大寫的英文改成一般寫法，比較好讀
 function parseCard(lines) {
   const L = (lines || []).map(l => ({ ...l, t: String(l.t || '').replace(/\s+/g, ' ').trim() })).filter(l => l.t && !JUNK.test(l.t)).sort((a, b) => a.y - b.y || a.x - b.x);
   const o = {}, all = L.map(l => l.t).join('\n');
@@ -69,7 +69,7 @@ function parseCard(lines) {
       if (l.t !== l.t.toUpperCase()) break; // 不是全大寫就是內文了
       l.used = true;
       if (proc(l.t)) { o.process ||= proc(l.t); v0 ||= l.t.replace(/\b(white |red |yellow |black )?(washed|natural|honey|anaerobic|carbonic)\b.*$/i, '').replace(/[\s\-–—]+$/, ''); }
-      else if (/^(lot\b|#)|\bselection$/i.test(l.t)) lot ||= title(l.t);
+      else if (/^(lot\b|#)|\bselection$/i.test(l.t)) lot ||= nice(l.t);
       else o.farm ||= l.t;
     }
   }
@@ -93,7 +93,7 @@ function parseCard(lines) {
   if (/\bdecaf|低因/i.test(all)) o.decaf = true;
   o.name = o.producer || head?.t || '';
   if (!o.producer && o.roaster === 'SEY' && head) o.producer = head.t; // SEY 的豆卡，名字就是生產者
-  for (const k of ['name', 'producer', 'farm', 'region', 'variety']) if (o[k]) o[k] = title(o[k]);
+  for (const k of ['name', 'producer', 'farm', 'region', 'variety']) if (o[k]) o[k] = nice(o[k]);
   if (lot && o.name) o.name += ' ' + lot;
   if (o.name && o.variety && o.name.length + o.variety.length < 44 && !o.name.includes(o.variety)) o.name += ' ' + o.variety.split(/[,、/]/)[0].trim();
   o.notes = story || '豆卡原文：\n' + all;
@@ -134,9 +134,12 @@ async function shrink(file) {
     return c.toDataURL('image/jpeg', .85).split(',')[1];
   } finally { URL.revokeObjectURL(u); }
 }
-let scanId = 0, picker, ratio = 1;
-A.scanBean = () => {
+let scanId = 0, picker, ratio = 1, scanSub = '';
+// 從訂閱頁拍的：豆子記在那個訂閱底下，收到日填今天，價錢和重量沿用訂閱的設定（跟按「收到了」一樣）
+const subExtra = o => { const s = scanSub && typeof subBy === 'function' && subBy(scanSub); return s ? { sub: s.id, got: day(new Date()), ...(perBag(s) === '' ? {} : { price: String(perBag(s)) }), ...(o.weight || !s.weight ? {} : { weight: s.weight }) } : {}; };
+A.scanBean = v => {
   if (draft?.kind === 'brew') return toast('請先存好或取消目前的咖啡紀錄');
+  scanSub = typeof v === 'string' ? v : '';
   picker?.remove(); // 不在頁面上的 input 在 App 裡收不到選好照片的通知，所以要真的放進頁面
   const f = picker = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0';
   f.oncancel = () => f.remove();
@@ -148,13 +151,14 @@ A.scanBean = () => {
   document.body.append(f); f.click();
 };
 let stage = null; // 好幾張卡時的第二段：{ groups: 第一段分好的每張卡, timer }
-const addMany = many => { // 好幾張：列出來確認後一次加入，之後可以點進去各自修改
-  const old = new Set(db.beans.map(b => b.name + '|' + (b.roastDate || ''))), add = many.filter(o => !old.has(o.name + '|' + (o.roastDate || ''))), dup = many.length - add.length;
+const addMany = many => { // 好幾張：列出來確認後一次加入，之後可以點進去各自修改。同名的舊豆子超過 30 天就當成新的一包
+  const recent = b => typeof gotOf !== 'function' || !gotOf(b) || Date.now() - new Date(gotOf(b)) < 30 * 864e5, old = new Set(db.beans.filter(recent).map(b => b.name + '|' + (b.roastDate || ''))), add = many.filter(o => !old.has(o.name + '|' + (o.roastDate || ''))), dup = many.length - add.length;
   if (!add.length) return toast('這幾張豆卡都已經加過了');
   if (!confirm(`讀到 ${many.length} 張豆卡${dup ? `（${dup} 張已經加過，會略過）` : ''}：\n${add.map((o, i) => `${i + 1}. ${o.name}`).join('\n')}\n\n要全部加入豆子嗎？加入後可以點進去修改。`)) return;
-  const prev = db.beans; db.beans = [...add.map(o => ({ id: uid(), ...o })), ...prev];
+  const prev = db.beans; db.beans = [...add.map(o => ({ id: uid(), ...o, ...subExtra(o) })), ...prev];
   if (!save()) { db.beans = prev; return; }
-  go('beans'); toast(`已加入 ${add.length} 包豆子`);
+  if (scanSub && view.p === 'subs') render(false); else go('beans');
+  toast(`已加入 ${add.length} 包豆子`);
 };
 const good = gs => gs.map(parseCard).filter(o => o.name && Object.keys(o).length > 3);
 globalThis.kakaOcr = (id, lines) => {
@@ -174,7 +178,7 @@ globalThis.kakaOcr = (id, lines) => {
     try { webkit.messageHandlers.ocr.postMessage({ id: my, crops }); } catch { clearTimeout(stage.timer); stage = null; addMany(good(groups)); }
     return;
   }
-  const o = parseCard(lines); start('bean', { id: uid(), ...o }); draft.was = ''; saveDraft(); // 掃出來的內容算「改過」，取消時會先問
+  const o = parseCard(lines); start('bean', { id: uid(), ...o, ...subExtra(o) }); draft.was = ''; saveDraft(); // 掃出來的內容算「改過」，取消時會先問
   toast(o.name ? '已填好，請檢查後儲存' : '只讀到部分文字，請補上名稱');
 };
 { const beans0 = PAGES.beans; PAGES.beans = () => { const h = beans0(), b = '<button class="pri" data-a="newBean">'; return canScan() ? h.replace(b, '<span class="row" style="gap:8px"><button data-a="scanBean">拍豆卡</button>' + b).replace('新增</button></div>', '新增</button></span></div>') : h; }; }

@@ -1002,4 +1002,8 @@ v{} 已經是最新版|v{} is the latest
 收到豆子時按「收到了」，會幫你建好一包，價錢自動平分。訂閱名稱有店名（例如 SEY）時，訂閱頁會直接列出官網豆子，點一支可以選這次收到幾克，搜尋會連歷年豆單一起找。|When beans arrive, tap "Got it" to create a bag with the price split evenly. If the subscription name includes a roaster (like SEY), its coffees are listed right on the page: tap one to choose how many grams arrived, and search covers past coffees too.
 克數|Grams
 記成收到|Mark received
+沖煮時間，例如 2:30|Brew time, e.g. 2:30
+看不懂這個時間，請輸入像 2:30 這樣|Couldn’t read that time. Enter it like 2:30
+點一下直接輸入沖煮時間|Tap to enter the brew time
+沒用計時也沒關係，點一下時間就能直接輸入。|No timer needed: tap the time to type it in.
 `);

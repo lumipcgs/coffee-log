@@ -138,7 +138,7 @@ brewForm = function () {
   const res = cut('<div class="card grid"><h2 class="full" style="margin:0">萃取結果', '<div class="card"><h2>評分與心得');
   const steps = time.slice(time.indexOf('</div>', time.indexOf('data-a="reset"')) + 6, time.lastIndexOf('<div class="grid">')), tms = time.slice(time.lastIndexOf('<div class="grid">'), time.lastIndexOf('</div>'));
   const gi = gear.indexOf('<label class="f ', gear.indexOf('data-k="beanId"')), g1 = gear.slice(0, gi), g2 = gear.slice(gi), run = !!draft.start, some = !run && clockOf(b) > 0, fresh = printed; printed = false;
-  const desk = `<section class="desk" aria-label="沖煮台"><div class="lcd"><div class="row between num"><span id="dra"></span><span id="dw"></span></div><div class="time num" id="clock">${mmss(clockOf(b))}</div><svg id="cv" viewBox="0 0 300 112" preserveAspectRatio="none" fill="none" stroke="#1c1d1a" stroke-width="1.500" aria-hidden="true">${curve(b)}</svg></div>
+  const desk = `<section class="desk" aria-label="沖煮台"><div class="lcd"><div class="row between num"><span id="dra"></span><span id="dw"></span></div><div class="time num" id="clock"${run ? '' : ' role="button" tabindex="0" data-a="setTime" aria-label="點一下直接輸入沖煮時間"'}>${mmss(clockOf(b))}</div><svg id="cv" viewBox="0 0 300 112" preserveAspectRatio="none" fill="none" stroke="#1c1d1a" stroke-width="1.500" aria-hidden="true">${curve(b)}</svg></div>
   <div class="tabs3">${tabHtml(b)}</div><div class="wheel" role="slider" tabindex="0" aria-label="調整${PM[tab][0]}" aria-valuemin="${PM[tab][3]}" aria-valuemax="${PM[tab][4]}"><div class="ticks num" style="transform:${tickX(b)}">${ticks()}</div></div>
   <button class="key ${run ? 'run' : ''}" data-a="timer">${run ? '沖好了' : draft.base ? '繼續計時' : '開始沖'}</button><div class="key2"><button data-a="step">記錄注水</button><button data-a="reset">歸零</button></div>${steps.trim() ? `<div class="steps">${steps}</div>` : ''}
   ${some ? `<div class="slot"><div class="tape ${fresh ? 'print' : ''}" role="button" tabindex="0" aria-label="儲存這杯">${tapeText(b)}</div></div>` : ''}</section>`;
@@ -147,6 +147,16 @@ brewForm = function () {
 };
 document.addEventListener('toggle', e => { const k = e.target.dataset?.mo; if (!k || !draft) return; draft.more = e.target.open ? [...new Set([...(draft.more || []), k])] : (draft.more || []).filter(x => x !== k); }, true);
 const timer0 = A.timer; A.timer = () => { printed = !!draft.start; timer0(); if (printed) printed = false; };
+// 沒用計時器也能記時間：沒在計時的時候點時間就能直接輸入，例如 2:30；只打數字的話，20 以下當分鐘，以上當秒
+A.setTime = () => {
+  if (!draft || draft.start) return;
+  const cur = clockOf(draft.o), v = prompt('沖煮時間，例如 2:30', cur ? mmss(cur) : ''); if (v == null) return;
+  const t = v.trim().replace(/[：'’分]/g, ':').replace(/秒|:$/g, ''), m = /^(\d+):(\d{1,2})$/.exec(t);
+  const s = !t ? null : m ? +m[1] * 60 + +m[2] : /^\d+(\.\d+)?$/.test(t) ? Math.round(+t < 20 ? +t * 60 : +t) : NaN;
+  if (Number.isNaN(s) || s > 5999) return toast('看不懂這個時間，請輸入像 2:30 這樣');
+  draft.base = 0; if (s == null) delete draft.o.tbt; else draft.o.tbt = s; saveDraft(); render(false);
+};
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.a === 'setTime') { e.preventDefault(); A.setTime(); } });
 const reset0 = A.reset; A.reset = () => { delete draft.o.tbt; reset0(); };
 A.tab = v => { tab = v; saveDraft(); $('.ticks').innerHTML = ticks(); const w = $('.wheel'), p = PM[v]; w.setAttribute('aria-label', '調整' + p[0]); w.setAttribute('aria-valuemin', p[3]); w.setAttribute('aria-valuemax', p[4]); paintDesk(); $(`[data-a=tab][data-v=${v}]`)?.focus({ preventScroll: true }); };
 function setTab(v) {
